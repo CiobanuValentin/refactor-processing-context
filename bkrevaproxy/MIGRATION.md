@@ -2,7 +2,7 @@
 
 Sursa: proiectul `bkrevaproxy`, branch `feature/proxy-refactorization-2.0` (pozele din 02.12). Modelul este `bkrvisproxy/MIGRATION.md`; fluxul din listener este identic cu vis și rvdr. Codul existent, transcris, e în `reference/cloud/bkrevaproxy/`.
 
-**Stare: în lucru.** Nimic compilat. `MappingService` a fost văzut doar până la linia 178; testele existente nu au fost văzute.
+**Stare: în lucru.** Nimic compilat. Din testele existente lipsesc `MappingServiceTest` și `IntegrityCheckServiceTest`.
 
 ## Ce se face cu fiecare fișier
 
@@ -22,18 +22,20 @@ Sursa: proiectul `bkrevaproxy`, branch `feature/proxy-refactorization-2.0` (poze
 | `kafka/KafkaPublisher` | **șters** (se folosește cel din common) |
 | `repository/CheckEvaRepository`, `CheckEvaCompanyRepository` | **înlocuite**: `findAllBy...` în loc de `findTopBy...` |
 | `service/IntegrityCheckService` | **înlocuit**: aceleași verificări, pe `ProxyContext` |
-| `service/MappingService` | **înlocuit**: `ProxyContext`; `fetchCheckEvaPersons` / `fetchCheckEvaCompanies` întorc toate rândurile. **`errorsOf` și `errorHandlerOf` sunt presupuse** (nu erau în poze): păstrează-le pe cele actuale |
-| `entity/`, `utils/BuildDTOsUtility` | neschimbate (nevăzute) |
+| `service/MappingService` | **înlocuit**: `ProxyContext`; `fetchCheckEvaPersons` / `fetchCheckEvaCompanies` întorc toate rândurile; restul identic cu cloud |
+| `utils/BuildDTOsUtility` | neschimbat |
+| `entity/` | neschimbate (nevăzute) |
 
-`src/test/java/com/bnp/pf/transformation/evaproxy/` (pachet presupus, ca la rvdr)
+`src/test/java/com/bnp/pf/transformation/evaproxy/` (pachet confirmat din poze)
 
 | Fișier | Stare | Teste |
 |---|---|---|
 | `builder/ContextBuilder` | nou | - |
-| `client/EvaSoapClientTest` | scris, înainte de a vedea testul existent | 8 |
+| `builder/ApplicationBuilder` | neschimbat (nu e în acest folder) | - |
+| `client/EvaSoapClientTest` | aceleași 5 scenarii ca în cel existent + 4 | 9 |
 | `config/ProxyObsBeansConfigTest`, `config/KafkaConfigTest` | noi | 4 |
 | `controller/ProxyListenerTest` | scris după modelul din vis / rvdr | 7 |
-| `controller/BkrEvaControllerTest` | scris | 4 |
+| `controller/BkrEvaControllerTest` | pe liste (aceleași 4 cazuri) | 4 |
 | `service/IntegrityCheckServiceTest` | scris, înainte de a vedea testul existent | 8 |
 | `service/MappingServiceTest` | **nescris**: aștept restul clasei și testul existent | - |
 
@@ -63,8 +65,8 @@ Sursa: proiectul `bkrevaproxy`, branch `feature/proxy-refactorization-2.0` (poze
 ## Ce mai lipsește (poze)
 
 Cloud:
-1. `MappingService` de la linia 175 până la sfârșit.
-2. Testele existente: `MappingServiceTest`, `IntegrityCheckServiceTest`, `EvaSoapClientTest`, plus lista din `src/test`.
+1. Testele existente: `MappingServiceTest`, `IntegrityCheckServiceTest`.
+2. `builder/ApplicationBuilder` din test (ce clienți și companii creează).
 3. `EvaSoapClient` cu importurile desfăcute (pachetul WSDL).
 4. `CheckEvaEntity` (câmpul `flowId`).
 

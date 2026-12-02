@@ -11,7 +11,7 @@ import com.bnp.pf.transformation.orchestrator.avro.Signal;
 /** Nou: inlocuieste "new ProcessingContext()" + setteri din testele vechi. ProxyContext se construieste din mesaj. */
 public final class ContextBuilder {
     public static final String CORRELATION = "corr-123";
-    public static final String PROXY_NAME = "BKREVA";
+    public static final String PROXY_NAME = "EVA";
     public static final String FLOW_ID = "FLOW-1";
     public static final String PRODUCER = "producer";
 

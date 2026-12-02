@@ -22,7 +22,7 @@ class ProxyObsBeansConfigTest {
 
     @Test
     void kafkaPublisherAndResultPublisher_shouldBeCreated() {
-        KafkaPublisher kafkaPublisher = config.kafkaPublisher(Map.of("status-topic", mock(ProducerService.class)), "BKREVA");
+        KafkaPublisher kafkaPublisher = config.kafkaPublisher(Map.of("status-topic", mock(ProducerService.class)), "EVA");
 
         assertThat(kafkaPublisher).isNotNull();
         assertThat(config.proxyResultPublisher(kafkaPublisher)).isNotNull();

@@ -28,8 +28,9 @@ import urn.bkr.wsdl.eva.EvaRequest;
 import urn.bkr.wsdl.eva.EvaResponse;
 
 /**
- * Scris dupa modelul din vis / rvdr, inainte de a vedea testul existent din eva. Erorile se citesc din ProxyContext;
- * textul din context e cel care ajungea pe topicul de error, raspunsul intors pastreaza codul si mesajul brut.
+ * Aceleasi 5 scenarii ca in testul existent (pozele din 02.12), plus varianta de companie pentru raspuns fara erori
+ * si raspuns null si cazul cu element de erori gol. Erorile se citesc din ProxyContext: textul din context e cel care
+ * ajungea pe topicul de error (errorMap), raspunsul intors pastreaza codul si mesajul brut.
  */
 @ExtendWith(MockitoExtension.class)
 class EvaSoapClientTest {
@@ -139,7 +140,7 @@ class EvaSoapClientTest {
     }
 
     @Test
-    void evaRequest_whenSoapFault_shouldReturn502AndRegisterError() {
+    void evaRequest_whenSoapFault_shouldReturnAndRegister502Error() {
         SOAPFault fault = mock(SOAPFault.class);
         when(fault.getFaultString()).thenReturn("Service unavailable");
         when(evaPort.eva(request)).thenThrow(new SOAPFaultException(fault));
@@ -147,12 +148,12 @@ class EvaSoapClientTest {
         EvaResponse result = evaSoapClient.evaRequest(ctx, request);
 
         String message = result.getErrors().getError().get(0).getMessage();
-        assertThat(message).contains("Service unavailable");
+        assertThat(message).endsWith(": Service unavailable");
         assertTechnicalError(result, EVA_CALL, "502", message);
     }
 
     @Test
-    void evaRequest_whenUnexpectedException_shouldReturn555AndRegisterError() {
+    void evaRequest_whenUnexpectedException_shouldReturnAndRegister555Error() {
         when(evaPort.eva(request)).thenThrow(new RuntimeException("Read timed out"));
 
         EvaResponse result = evaSoapClient.evaRequest(ctx, request);
@@ -161,11 +162,20 @@ class EvaSoapClientTest {
     }
 
     @Test
-    void evaCompanyRequest_whenResponseIsNull_shouldReturn555AndRegisterError() {
+    void evaCompanyRequest_whenResponseIsNull_shouldReturnAndRegister555Error() {
         when(evaPort.evaCompany(companyRequest)).thenReturn(null);
 
         EvaResponse result = evaSoapClient.evaCompanyRequest(ctx, companyRequest);
 
         assertTechnicalError(result, EVA_COMPANY_CALL, "555", "Empty response received for " + EVA_COMPANY_CALL);
+    }
+
+    @Test
+    void evaRequest_whenResponseIsNull_shouldReturnAndRegister555Error() {
+        when(evaPort.eva(request)).thenReturn(null);
+
+        EvaResponse result = evaSoapClient.evaRequest(ctx, request);
+
+        assertTechnicalError(result, EVA_CALL, "555", "Empty response received for " + EVA_CALL);
     }
 }

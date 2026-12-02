@@ -36,7 +36,6 @@ import com.bnp.pf.transformation.evaproxy.repository.CheckEvaCompanyRepository;
 import com.bnp.pf.transformation.evaproxy.repository.CheckEvaRepository;
 import com.bnp.pf.transformation.evaproxy.utils.BuildDTOsUtility;
 
-import urn.bkr.wsdl.eva.ErrorsType;
 import urn.bkr.wsdl.eva.EvaCompanyRequest;
 import urn.bkr.wsdl.eva.EvaRequest;
 import urn.bkr.wsdl.eva.EvaResponse;
@@ -207,19 +206,13 @@ public class MappingService {
                 .toList();
     }
 
-    // ------------------------------------------------------------------------------------------------------------
-    // TODO: errorsOf si errorHandlerOf NU erau in poze (MappingService a fost vazut pana la linia 178).
-    // Pastreaza-le pe cele din clasa actuala; cele de mai jos sunt doar o presupunere, ca fisierul sa fie complet.
-    // ------------------------------------------------------------------------------------------------------------
-    private static List<Error> errorsOf(EvaResponse response) {
-        ErrorsType errorsType = response.getErrors();
-        if (Objects.isNull(errorsType) || CollectionUtils.isEmpty(errorsType.getError())) {
+    private static List<Error> errorsOf(EvaResponse evaResponse) {
+        if (!hasErrors(evaResponse)) {
             return List.of();
         }
 
-        return errorsType.getError().stream()
-                .map(error -> new Error(error.getCode(), error.getMessage()))
-                .toList();
+        return evaResponse.getErrors().getError().stream()
+                .map(error -> new Error(error.getCode(), error.getMessage())).toList();
     }
 
     private static ErrorHandler errorHandlerOf(List<Error> errors) {
@@ -227,5 +220,12 @@ public class MappingService {
         errorHandler.setErrors(new ArrayList<>(errors));
 
         return errorHandler;
+    }
+
+    private static boolean hasErrors(EvaResponse evaResponse) {
+        return evaResponse != null
+                && evaResponse.getErrors() != null
+                && evaResponse.getErrors().getError() != null
+                && !evaResponse.getErrors().getError().isEmpty();
     }
 }

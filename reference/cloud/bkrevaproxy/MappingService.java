@@ -1,7 +1,6 @@
 // REFERINTA - cod existent (cloud, bkrevaproxy, branch feature/proxy-refactorization-2.0), transcris din pozele din 02.12.
 // Nu se compileaza si poate contine erori de transcriere. Importurile nu erau vizibile.
-// Vazut pana la linia 178; restul (sfarsitul lui fetchCheckEvaPerson, fetchCheckEvaCompany, errorsOf, errorHandlerOf)
-// lipseste.
+// Complet (liniile 1-217).
 package com.bnp.pf.transformation.evaproxy.service;
 
 @Slf4j
@@ -146,8 +145,42 @@ public class MappingService {
         return checkEvaRepository.findTopByBusinessKeyAndFlowIdOrderByCreatedDateDesc(businessKey, flowId).map(checkEvaEntity -> {
             log.info("Fetching Check EVA Person with businessKey {} and flowId {}", businessKey, flowId);
             return modelMapper.map(checkEvaEntity, GeneralProxyObsDto.class);
-        /* ...restul nu era in poza */
+        }).orElseGet(() -> {
+            log.info("Check EVA Person request for businessKey {} and flowId {} not found", businessKey, flowId);
+            return new GeneralProxyObsDto();
+        });
     }
 
-    /* ...fetchCheckEvaCompany, errorsOf(EvaResponse), errorHandlerOf(List<Error>): nu erau in poze */
+    public GeneralProxyObsDto fetchCheckEvaCompany(String businessKey, String flowId) {
+        return checkEvaCompanyRepository.findTopByBusinessKeyAndFlowIdOrderByCreatedDateDesc(businessKey, flowId).map(checkEvaCompanyEntity -> {
+            log.info("Fetching Check EVA Company with businessKey {} and flowId {}", businessKey, flowId);
+            return modelMapper.map(checkEvaCompanyEntity, GeneralProxyObsDto.class);
+        }).orElseGet(() -> {
+            log.info("Check EVA Company request for businessKey {} and flowId {} not found", businessKey, flowId);
+            return new GeneralProxyObsDto();
+        });
+    }
+
+    private static List<Error> errorsOf(EvaResponse evaResponse) {
+        if (!hasErrors(evaResponse)) {
+            return List.of();
+        }
+
+        return evaResponse.getErrors().getError().stream()
+                .map(error -> new Error(error.getCode(), error.getMessage())).toList();
+    }
+
+    private static ErrorHandler errorHandlerOf(List<Error> errors) {
+        ErrorHandler errorHandler = new ErrorHandler();
+        errorHandler.setErrors(new ArrayList<>(errors));
+
+        return errorHandler;
+    }
+
+    private static boolean hasErrors(EvaResponse evaResponse) {
+        return evaResponse != null
+                && evaResponse.getErrors() != null
+                && evaResponse.getErrors().getError() != null
+                && !evaResponse.getErrors().getError().isEmpty();
+    }
 }

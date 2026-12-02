@@ -23,7 +23,7 @@ import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 // TODO: scris inainte de a vedea testul existent din eva. Importurile pentru Error, ApplicantType, Customer si
-// Organisation sunt presupuse; birthDate e presupus LocalDateTime (ca in testele din vis).
+// Organisation sunt presupuse. birthDate este LocalDateTime (confirmat din BuildDTOsUtility.getDateOfBirth).
 import com.bnp.pf.transformation.commons.api.error.Error;
 import com.bnp.pf.transformation.commons.api.generalproxyobs.dto.ProxyContext;
 import com.bnp.pf.transformation.commons.api.generalproxyobs.service.ApplicationService;
