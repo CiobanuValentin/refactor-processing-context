@@ -2,7 +2,7 @@
 
 Sursa: proiectul `bkrevaproxy`, branch `feature/proxy-refactorization-2.0` (pozele din 02.12). Modelul este `bkrvisproxy/MIGRATION.md`; fluxul din listener este identic cu vis și rvdr. Codul existent, transcris, e în `reference/cloud/bkrevaproxy/`.
 
-**Stare: toate clasele și testele sunt scrise; nimic compilat.** Rămân de închis punctele din „De confirmat” (legacy `ProxyConsumer` nevăzut, `FLOW_ID` unic).
+**Stare: toate clasele și testele sunt scrise; nimic compilat.** Comparat cu legacy (consumer, mapping, cache).
 
 ## Ce se face cu fiecare fișier
 
@@ -69,13 +69,20 @@ Diferențe:
 1. **Data de naștere.** Legacy `MappingService` nu verifică deloc `birthDate`: `createEvaRequest` apelează `getDateOfBirth(customer.getBirthDate())`, care aruncă `NullPointerException` pe `null`. Cloud respinge aplicația cu `400` în `IntegrityCheckService`. Dacă verificarea exista în legacy, era în `ProxyConsumer` (nevăzut).
 2. **Cache.** Legacy căuta după câmpuri (nume, data nașterii / nume, COC, cod poștal) și o perioadă de valabilitate (`request.validity`). Cloud caută după hash-ul cererii în `CachingService` din common; valabilitatea de acolo nu a fost văzută.
 
+## Legacy `ProxyConsumer` (văzut 02.12)
+
+Nu verifică nimic între găsirea aplicației și `mappingService.checkEva`: nici loan `null`, nici clienți / companii, nici data de naștere. Deci în legacy un client fără dată de naștere (sau un loan `null`) dădea `NullPointerException`, fără status publicat. Cloud tratează cazurile: `400` pentru loan lipsă și pentru dată de naștere lipsă. **Rămâne ca în cloud** (decizie de confirmat de Valentin); ramura din `MappingService.checkEva` care sare peste clientul fără dată rămâne ca plasă de siguranță.
+
+Alte diferențe față de legacy, existente deja în cloud:
+
+1. **Textul de pe topicul de error**: legacy punea mesajul brut de la EVA (`error.getErrorMessage()`); cloud pune `<callType> returned error <cod>: <mesaj>`.
+2. **Ordinea topicurilor**: legacy avea statusul pe `kafka.producers[1]` și error pe `kafka.producers[0]`; cloud are invers. De verificat `application.yml` din cloud eva, să corespundă ordinea.
+
 ## De confirmat
 
-1. **`CHECK_EVA_ENTITY.FLOW_ID` are `unique = true`** în `CheckEvaEntity`, dar se salvează un rând pentru fiecare client de pe același flow. Dacă și coloana din DB are constrângerea (de văzut în `db.changelog`), al doilea client nu se poate salva: excepția ajunge în listener și iese KO + `500`. Testele nu prind asta, pentru că repository-ul e mock. Rezolvare: scos `unique = true` din entitate și un changeset care șterge constrângerea. Același lucru de verificat la `CheckEvaCompanyEntity`.
-2. **Client fără dată de naștere**: rămâne ca în cloud (eroare `400`, EVA nu e apelat pentru nimeni) până se vede `ProxyConsumer` din legacy.
-3. **Fără clienți și fără companii**: OK fără eroare, ca în cloud; legacy `MappingService` făcea la fel (doar log).
+1. `FLOW_ID`: changelog-ul nu are constrângere unică (verificat de Valentin, 02.12), deci salvarea mai multor rânduri pe flow merge. `unique = true` din `CheckEvaEntity` e doar înșelător; se poate scoate.
+2. Ordinea `kafka.producers` în `application.yml` (vezi mai sus).
 
 ## Ce mai lipsește (poze)
 
-1. Legacy: `ProxyConsumer` din bkrevaproxy.
-2. Cloud: `db.changelog` pentru `CHECK_EVA_ENTITY` și `CHECK_EVA_COMPANY_ENTITY` (constrângerea pe `FLOW_ID`); `CheckEvaCompanyEntity`, câmpul `flowId`.
+Opțional: secțiunea `kafka.producers` din `application.yml` (cloud eva).
