@@ -18,7 +18,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 // TODO: importurile pentru ApplicantType, Customer, Organisation, Error, ErrorHandler, CachingService,
-// GeneralProxyObsCacheDto si clasele WSDL sunt presupuse - pastreaza-le pe cele din clasa actuala.
+// GeneralProxyObsCacheDto sunt presupuse - pastreaza-le pe cele din clasa actuala.
 import com.bnp.pf.transformation.commons.api.error.Error;
 import com.bnp.pf.transformation.commons.api.error.ErrorHandler;
 import com.bnp.pf.transformation.commons.api.generalproxyobs.dto.GeneralProxyObsCacheDto;

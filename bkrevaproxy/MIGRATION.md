@@ -2,7 +2,7 @@
 
 Sursa: proiectul `bkrevaproxy`, branch `feature/proxy-refactorization-2.0` (pozele din 02.12). Modelul este `bkrvisproxy/MIGRATION.md`; fluxul din listener este identic cu vis și rvdr. Codul existent, transcris, e în `reference/cloud/bkrevaproxy/`.
 
-**Stare: în lucru.** Nimic compilat. Din testele existente lipsesc `MappingServiceTest` și `IntegrityCheckServiceTest`.
+**Stare: toate clasele și testele sunt scrise; nimic compilat.** Rămân de închis punctele din „De confirmat” (legacy `ProxyConsumer` nevăzut, `FLOW_ID` unic).
 
 ## Ce se face cu fiecare fișier
 
@@ -36,8 +36,8 @@ Sursa: proiectul `bkrevaproxy`, branch `feature/proxy-refactorization-2.0` (poze
 | `config/ProxyObsBeansConfigTest`, `config/KafkaConfigTest` | noi | 4 |
 | `controller/ProxyListenerTest` | scris după modelul din vis / rvdr | 7 |
 | `controller/BkrEvaControllerTest` | pe liste (aceleași 4 cazuri) | 4 |
-| `service/IntegrityCheckServiceTest` | scris, înainte de a vedea testul existent | 8 |
-| `service/MappingServiceTest` | **nescris**: aștept restul clasei și testul existent | - |
+| `service/IntegrityCheckServiceTest` | aceleași 7 scenarii ca în cel existent + 1 | 8 |
+| `service/MappingServiceTest` | testele `checkEva` existente + 1; `fetch` pe liste | 8 |
 
 ## Texte pe topicul de error (aceleași ca în cloud)
 
@@ -55,19 +55,27 @@ Sursa: proiectul `bkrevaproxy`, branch `feature/proxy-refactorization-2.0` (poze
 3. Dacă `updateApplicationStatus` aruncă: KO + eroare `500` (în cloud: doar log). La fel ca în vis / rvdr, decis 27.11.
 4. Mesajul primit, cererea și răspunsul SOAP se loghează la `debug` (în cloud: `info`).
 
-## De confirmat cu legacy (lipsesc pozele din legacy pentru eva)
+## Comparație cu legacy (`MappingService`, `CachingService` din `reference/legacy/bkrevaproxy/`)
 
-1. **Fără clienți și fără companii**: cloud iese cu OK, fără eroare (vis dă eroare `400` în același caz).
-2. **Client fără dată de naștere**: cloud respinge toată aplicația cu `400` și nu apelează EVA pentru nimeni, nici pentru companii. Ramura din `MappingService.checkEva` care doar sare peste acel client nu mai e atinsă niciodată.
-3. **Ce se salvează** când EVA răspunde cu erori și condiția de folosire a cache-ului.
-4. `CheckEvaEntity` / `CheckEvaCompanyEntity`: dacă `flowId` are `unique = true`, al doilea rând de pe același flow nu se poate salva.
+La fel ca în cloud:
+
+- se sare peste U0x; fără clienți sau fără companii, doar log;
+- un rând salvat pentru fiecare client și fiecare companie, și la răspuns din cache;
+- un răspuns din cache se folosește doar dacă nu are erori (legacy: verifica la citire; cloud: nu pune în cache răspunsurile cu erori);
+- erorile de business de la EVA duc la status KO.
+
+Diferențe:
+
+1. **Data de naștere.** Legacy `MappingService` nu verifică deloc `birthDate`: `createEvaRequest` apelează `getDateOfBirth(customer.getBirthDate())`, care aruncă `NullPointerException` pe `null`. Cloud respinge aplicația cu `400` în `IntegrityCheckService`. Dacă verificarea exista în legacy, era în `ProxyConsumer` (nevăzut).
+2. **Cache.** Legacy căuta după câmpuri (nume, data nașterii / nume, COC, cod poștal) și o perioadă de valabilitate (`request.validity`). Cloud caută după hash-ul cererii în `CachingService` din common; valabilitatea de acolo nu a fost văzută.
+
+## De confirmat
+
+1. **`CHECK_EVA_ENTITY.FLOW_ID` are `unique = true`** în `CheckEvaEntity`, dar se salvează un rând pentru fiecare client de pe același flow. Dacă și coloana din DB are constrângerea (de văzut în `db.changelog`), al doilea client nu se poate salva: excepția ajunge în listener și iese KO + `500`. Testele nu prind asta, pentru că repository-ul e mock. Rezolvare: scos `unique = true` din entitate și un changeset care șterge constrângerea. Același lucru de verificat la `CheckEvaCompanyEntity`.
+2. **Client fără dată de naștere**: rămâne ca în cloud (eroare `400`, EVA nu e apelat pentru nimeni) până se vede `ProxyConsumer` din legacy.
+3. **Fără clienți și fără companii**: OK fără eroare, ca în cloud; legacy `MappingService` făcea la fel (doar log).
 
 ## Ce mai lipsește (poze)
 
-Cloud:
-1. Testele existente: `MappingServiceTest`, `IntegrityCheckServiceTest`.
-2. `builder/ApplicationBuilder` din test (ce clienți și companii creează).
-3. `EvaSoapClient` cu importurile desfăcute (pachetul WSDL).
-4. `CheckEvaEntity` (câmpul `flowId`).
-
-Legacy (`proxyobs` master, bkrevaproxy): `ProxyConsumer` / `ProxyListener` și `MappingService` (metodele de check pentru persoană și companie).
+1. Legacy: `ProxyConsumer` din bkrevaproxy.
+2. Cloud: `db.changelog` pentru `CHECK_EVA_ENTITY` și `CHECK_EVA_COMPANY_ENTITY` (constrângerea pe `FLOW_ID`); `CheckEvaCompanyEntity`, câmpul `flowId`.

@@ -19,10 +19,10 @@ import com.bnp.pf.transformation.commons.api.error.Error;
 import com.bnp.pf.transformation.commons.api.generalproxyobs.dto.ProxyContext;
 import com.bnp.pf.transformation.evaproxy.builder.ContextBuilder;
 
-// TODO: pachetul claselor WSDL este presupus - ia importurile din EvaSoapClient (NU ErrorType din common-api).
+// ErrorType / ErrorsType sunt cele din WSDL (urn.bkr.wsdl.bkr), NU ErrorType din common-api.
 import urn.bkr.wsdl.eva.EVAPort;
-import urn.bkr.wsdl.eva.ErrorType;
-import urn.bkr.wsdl.eva.ErrorsType;
+import urn.bkr.wsdl.bkr.ErrorType;
+import urn.bkr.wsdl.bkr.ErrorsType;
 import urn.bkr.wsdl.eva.EvaCompanyRequest;
 import urn.bkr.wsdl.eva.EvaRequest;
 import urn.bkr.wsdl.eva.EvaResponse;

@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
@@ -19,21 +20,21 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-// TODO: scris inainte de a vedea testul existent din eva. Importurile pentru Error, ApplicantType, Customer si
-// Organisation sunt presupuse. birthDate este LocalDateTime (confirmat din BuildDTOsUtility.getDateOfBirth).
+// TODO: importurile pentru Error, ApplicantType si Customer sunt presupuse - pastreaza-le pe cele din testul actual.
 import com.bnp.pf.transformation.commons.api.error.Error;
 import com.bnp.pf.transformation.commons.api.generalproxyobs.dto.ProxyContext;
 import com.bnp.pf.transformation.commons.api.generalproxyobs.service.ApplicationService;
 import com.bnp.pf.transformation.commons.api.message.input.Application;
-import com.bnp.pf.transformation.commons.api.message.input.Loan;
 import com.bnp.pf.transformation.commons.api.model.Customer;
-import com.bnp.pf.transformation.commons.api.model.Organisation;
+import com.bnp.pf.transformation.evaproxy.builder.ApplicationBuilder;
 import com.bnp.pf.transformation.evaproxy.builder.ContextBuilder;
 
-/** Aceleasi verificari ca in cloud, in aceeasi ordine; erorile se citesc din ProxyContext. */
+/**
+ * Aceleasi 7 scenarii ca in testul existent (pozele din 02.12), plus "doar companii". Erorile se citesc din
+ * ProxyContext; JSON-ul aplicatiei il construieste acum ApplicationService (saveApplicationRequest(ctx)).
+ */
 @ExtendWith(MockitoExtension.class)
 class IntegrityCheckServiceTest {
     private static final String BUSINESS_KEY = "BK-001";
@@ -47,57 +48,48 @@ class IntegrityCheckServiceTest {
     private IntegrityCheckService integrityCheckService;
 
     private Application application;
-    private Loan loan;
     private ProxyContext ctx;
 
     @BeforeEach
-    void init() {
-        loan = new Loan();
-        loan.setCustomers(List.of(person(LocalDateTime.of(1990, 1, 1, 0, 0))));
-        loan.setCompanies(List.of(new Organisation()));
-        application = ContextBuilder.application(BUSINESS_KEY);
-        application.setLoan(loan);
+    void setUp() {
+        application = ApplicationBuilder.createApplication();
+        application.setBusinessKey(BUSINESS_KEY);
         ctx = ContextBuilder.context(application);
     }
 
-    private static Customer person(LocalDateTime birthDate) {
+    private static Customer customer(String applicantType, LocalDateTime birthDate) {
         Customer customer = new Customer();
+        customer.setApplicantType(applicantType);
         customer.setBirthDate(birthDate);
-
-        return customer;
-    }
-
-    private static Customer companyPerson() {
-        Customer customer = new Customer();
-        customer.setApplicantType(COMPANY_PERSON.getApplicant());
-
         return customer;
     }
 
     @Test
-    void loanCheckProcess_whenCustomersAndCompaniesPresent_shouldSaveApplicationThenCheckEva() {
+    void loanCheckProcess_whenLoanIsValid_shouldSaveApplicationThenCheckEva() {
+        application.getLoan().setCustomers(List.of(customer(null, LocalDateTime.of(1990, 1, 1, 0, 0))));
+
         integrityCheckService.loanCheckProcess(ctx);
 
-        InOrder inOrder = Mockito.inOrder(applicationService, mappingService);
+        InOrder inOrder = inOrder(applicationService, mappingService);
         inOrder.verify(applicationService).saveApplicationRequest(same(ctx));
-        inOrder.verify(mappingService).checkEva(same(ctx), same(loan));
+        inOrder.verify(mappingService).checkEva(same(ctx), same(application.getLoan()));
         assertThat(ctx.getErrors()).isEmpty();
     }
 
     @Test
     void loanCheckProcess_whenOnlyCompanies_shouldCheckEva() {
-        loan.setCustomers(List.of());
+        application.getLoan().setCustomers(List.of());
 
         integrityCheckService.loanCheckProcess(ctx);
 
-        verify(mappingService).checkEva(same(ctx), same(loan));
+        verify(mappingService).checkEva(same(ctx), same(application.getLoan()));
         assertThat(ctx.getErrors()).isEmpty();
     }
 
     @Test
-    void loanCheckProcess_whenNoCustomersAndNoCompanies_shouldSkipEvaWithoutError() {
-        loan.setCustomers(List.of());
-        loan.setCompanies(null);
+    void loanCheckProcess_whenNoCustomersAndNoCompanies_shouldSaveApplicationAndSkipWithoutErrors() {
+        application.getLoan().setCustomers(List.of());
+        application.getLoan().setCompanies(List.of());
 
         integrityCheckService.loanCheckProcess(ctx);
 
@@ -107,8 +99,8 @@ class IntegrityCheckServiceTest {
     }
 
     @Test
-    void loanCheckProcess_whenCustomerHasNoBirthDate_shouldRegisterErrorAndSkipEva() {
-        loan.setCustomers(List.of(person(LocalDateTime.of(1990, 1, 1, 0, 0)), person(null)));
+    void loanCheckProcess_whenCustomerHasNoBirthDate_shouldRegister400ErrorAndNotCallEva() {
+        application.getLoan().setCustomers(List.of(customer(null, null)));
 
         integrityCheckService.loanCheckProcess(ctx);
 
@@ -121,17 +113,17 @@ class IntegrityCheckServiceTest {
     }
 
     @Test
-    void loanCheckProcess_whenOnlyCompanyPersonHasNoBirthDate_shouldCheckEva() {
-        loan.setCustomers(List.of(companyPerson()));
+    void loanCheckProcess_whenCompanyPersonHasNoBirthDate_shouldStillCheckEva() {
+        application.getLoan().setCustomers(List.of(customer(COMPANY_PERSON.getApplicant(), null)));
 
         integrityCheckService.loanCheckProcess(ctx);
 
-        verify(mappingService).checkEva(same(ctx), same(loan));
+        verify(mappingService).checkEva(same(ctx), same(application.getLoan()));
         assertThat(ctx.getErrors()).isEmpty();
     }
 
     @Test
-    void loanCheckProcess_whenLoanIsNull_shouldSaveApplicationAndReportLoanNotPresent() {
+    void loanCheckProcess_whenLoanIsMissing_shouldReportLoanNotPresent() {
         application.setLoan(null);
 
         integrityCheckService.loanCheckProcess(ctx);
@@ -144,24 +136,24 @@ class IntegrityCheckServiceTest {
     }
 
     @Test
-    void loanCheckProcess_whenApplicationIsNull_shouldDoNothing() {
-        ctx.setApplication(null);
-
-        integrityCheckService.loanCheckProcess(ctx);
-
-        verifyNoInteractions(applicationService, mappingService);
-        assertThat(ctx.getErrors()).isEmpty();
-    }
-
-    @Test
-    void loanCheckProcess_whenSaveFails_shouldRegisterErrorAndSkipEva() {
-        doThrow(new RuntimeException("Database down")).when(applicationService).saveApplicationRequest(any());
+    void loanCheckProcess_whenSaveFails_shouldRegisterErrorAndStop() {
+        doThrow(new RuntimeException("db down")).when(applicationService).saveApplicationRequest(any());
 
         integrityCheckService.loanCheckProcess(ctx);
 
         verifyNoInteractions(mappingService);
         assertThat(ctx.getErrors()).hasSize(1);
         assertThat(ctx.getErrors().get(0).getErrorCode()).isEqualTo("500");
-        assertThat(ctx.getErrors().get(0).getErrorMessage()).contains("Database down", BUSINESS_KEY);
+        assertThat(ctx.getErrors().get(0).getErrorMessage()).contains(BUSINESS_KEY, "db down");
+    }
+
+    @Test
+    void loanCheckProcess_whenApplicationIsMissing_shouldDoNothing() {
+        ctx.setApplication(null);
+
+        integrityCheckService.loanCheckProcess(ctx);
+
+        verifyNoInteractions(applicationService, mappingService);
+        assertThat(ctx.getErrors()).isEmpty();
     }
 }

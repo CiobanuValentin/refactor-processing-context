@@ -14,11 +14,10 @@ import lombok.extern.slf4j.Slf4j;
 
 import com.bnp.pf.transformation.commons.api.generalproxyobs.dto.ProxyContext;
 
-// TODO: pachetul claselor generate din WSDL (urn.bkr.wsdl.eva) si SOAPFaultException (jakarta / javax) sunt
-// presupuse - pastreaza importurile din clasa actuala.
+// Importurile WSDL sunt cele din clasa actuala (pozele din 02.12): ErrorType / ErrorsType vin din urn.bkr.wsdl.bkr.
 import urn.bkr.wsdl.eva.EVAPort;
-import urn.bkr.wsdl.eva.ErrorType;
-import urn.bkr.wsdl.eva.ErrorsType;
+import urn.bkr.wsdl.bkr.ErrorType;
+import urn.bkr.wsdl.bkr.ErrorsType;
 import urn.bkr.wsdl.eva.EvaCompanyRequest;
 import urn.bkr.wsdl.eva.EvaRequest;
 import urn.bkr.wsdl.eva.EvaResponse;
