@@ -1,4 +1,4 @@
-# Handoff: unde am ajuns (actualizat 27 nov 2026)
+# Handoff: unde am ajuns (actualizat 2 dec 2026)
 
 Document pentru instanța de Claude Code a colegului. Citește întâi acest fișier, apoi `LOGIC.md`, `COMMON-API.md`, `APPLY-COMMON.md`, `MISSING.md`.
 
@@ -47,9 +47,17 @@ Eroarea de compilare din `ProxyResultMapperConfig` (`List<D> cannot be converted
 
 Proxy-ul e generat întreg pe noul common, cu teste (`bkrvisproxy/` + `MIGRATION.md`, care e și modelul pentru celelalte proxy-uri).
 
-### sed, rat, rvdr
+### rvdrproxy
 
-Clase scrise parțial din poze; vezi `MISSING.md` pentru ce lipsește. Nu se ating până nu sunt gata common și vis.
+Scris complet pe noul common, cu teste (`rvdrproxy/` + `MIGRATION.md`); în curs de integrare în proiectul real.
+
+### bkrevaproxy
+
+În lucru din 02.12 (`bkrevaproxy/` + `MIGRATION.md`): clasele din `main` sunt scrise, `MappingServiceTest` lipsește, legacy nevăzut.
+
+### sed, rat
+
+Clase scrise parțial din poze; vezi `MISSING.md`. Se fac ultimele.
 
 ## De confirmat înainte de a merge mai departe
 
