@@ -84,7 +84,7 @@ class IntegrityCheckServiceTest {
         Mockito.verify(applicationService).saveApplicationRequest(same(ctx));
         verifyNoInteractions(creditCheckService);
         assertThat(ctx.getErrors())
-                .extracting(Error::getErrorCode, Error::getErrorMessage)
+                .extracting(Error::getCode, Error::getErrorMessage)
                 .containsExactly(tuple("400", LOAN_EMPTY));
     }
 
@@ -106,7 +106,7 @@ class IntegrityCheckServiceTest {
 
         verifyNoInteractions(creditCheckService);
         assertThat(ctx.getErrors()).hasSize(1);
-        assertThat(ctx.getErrors().get(0).getErrorCode()).isEqualTo("500");
+        assertThat(ctx.getErrors().get(0).getCode()).isEqualTo("500");
         assertThat(ctx.getErrors().get(0).getErrorMessage()).contains("Database down", BUSINESS_KEY);
     }
 }

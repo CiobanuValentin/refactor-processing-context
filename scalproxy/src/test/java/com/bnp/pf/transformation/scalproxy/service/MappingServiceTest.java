@@ -153,7 +153,7 @@ class MappingServiceTest {
         assertThat(personQuery.getValue().getPerson1()).isSameAs(person);
         assertThat(initialQuery.getValue().getPerson1()).isSameAs(personInitial);
         assertThat(ctx.getErrors())
-                .extracting(Error::getErrorCode, Error::getErrorMessage)
+                .extracting(Error::getCode, Error::getErrorMessage)
                 .containsExactly(tuple("502", "Invalid person"));
         assertThat(savedFor(CheckPersonEntity.class, 1).get(0).getErrorHandlerJson()).contains("502", "Invalid person");
         assertThat(savedFor(CheckPersonInitialEntity.class, 1).get(0).getErrorHandlerJson()).isEqualTo(noErrorsJson());
@@ -174,7 +174,7 @@ class MappingServiceTest {
         List<GeneralProxyObsDto> saved = savedFor(CheckEntity.class, 2);
         verify(cachingService, never()).saveProxyCache(any(), anyInt(), any(), any());
         assertThat(ctx.getErrors())
-                .extracting(Error::getErrorCode, Error::getErrorMessage)
+                .extracting(Error::getCode, Error::getErrorMessage)
                 .containsExactly(tuple("502", EMPTY_RESPONSE), tuple("555", "Read timed out"));
         assertThat(saved.get(0).getErrorHandlerJson()).contains("502").doesNotContain("Read timed out");
         assertThat(saved.get(1).getErrorHandlerJson()).contains("555", "Read timed out").doesNotContain(EMPTY_RESPONSE);

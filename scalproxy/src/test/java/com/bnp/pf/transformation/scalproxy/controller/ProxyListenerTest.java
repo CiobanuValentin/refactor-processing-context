@@ -1,14 +1,5 @@
 package com.bnp.pf.transformation.scalproxy.controller;
 
-import static com.bnp.pf.transformation.commons.api.generalproxyobs.util.ProxyObsConstant.APPLICATION;
-import static com.bnp.pf.transformation.commons.api.generalproxyobs.util.ProxyObsConstant.CORRELATION_ID_NOT_PROVIDED;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.assertj.core.api.Assertions.tuple;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.*;
-
 import com.bnp.pf.transformation.commons.api.error.Error;
 import com.bnp.pf.transformation.commons.api.generalproxyobs.dto.ProxyContext;
 import com.bnp.pf.transformation.commons.api.generalproxyobs.service.ApplicationService;
@@ -29,6 +20,19 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Map;
+
+import static com.bnp.pf.transformation.commons.api.generalproxyobs.util.ProxyObsConstant.APPLICATION;
+import static com.bnp.pf.transformation.commons.api.generalproxyobs.util.ProxyObsConstant.CORRELATION_ID_NOT_PROVIDED;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 /**
  * Rescris pentru fluxul nou: ProxyContext.of -> ProxyContextValidator -> IntegrityCheckService -> status in DB -> publish.
@@ -120,7 +124,7 @@ class ProxyListenerTest {
         ProxyContext ctx = published();
         verify(applicationService).updateApplicationStatus(BUSINESS_KEY, KO);
         assertThat(ctx.getErrors())
-                .extracting(Error::getErrorCode, Error::getErrorMessage)
+                .extracting(Error::getCode, Error::getErrorMessage)
                 .containsExactly(tuple("502", "Invalid person"));
     }
 
@@ -142,7 +146,7 @@ class ProxyListenerTest {
         ProxyContext ctx = published();
         verifyNoInteractions(integrityCheckService, applicationService);
         assertThat(ctx.getErrors())
-                .extracting(Error::getErrorCode, Error::getErrorMessage)
+                .extracting(Error::getCode, Error::getErrorMessage)
                 .containsExactly(tuple("400", ProxyContextValidator.BUSS_KEY_EMPTY));
     }
 
@@ -153,7 +157,7 @@ class ProxyListenerTest {
         ProxyContext ctx = published();
         verifyNoInteractions(integrityCheckService, applicationService);
         assertThat(ctx.getErrors())
-                .extracting(Error::getErrorCode, Error::getErrorMessage)
+                .extracting(Error::getCode, Error::getErrorMessage)
                 .containsExactly(tuple("400", ProxyContextValidator.FLOW_ID_EMPTY));
     }
 
@@ -166,7 +170,7 @@ class ProxyListenerTest {
         ProxyContext ctx = published();
         verifyNoInteractions(applicationService);
         assertThat(ctx.getErrors()).hasSize(1);
-        assertThat(ctx.getErrors().get(0).getErrorCode()).isEqualTo("500");
+        assertThat(ctx.getErrors().get(0).getCode()).isEqualTo("500");
         assertThat(ctx.getErrors().get(0).getErrorMessage()).contains("Error Occurred", BUSINESS_KEY, FLOW_ID);
     }
 
@@ -178,7 +182,7 @@ class ProxyListenerTest {
 
         ProxyContext ctx = published();
         assertThat(ctx.getErrors()).hasSize(1);
-        assertThat(ctx.getErrors().get(0).getErrorCode()).isEqualTo("500");
+        assertThat(ctx.getErrors().get(0).getCode()).isEqualTo("500");
         assertThat(ctx.getErrors().get(0).getErrorMessage()).contains("db down");
     }
 

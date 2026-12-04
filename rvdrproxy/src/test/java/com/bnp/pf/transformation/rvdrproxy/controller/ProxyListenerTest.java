@@ -128,7 +128,7 @@ class ProxyListenerTest {
         ProxyContext ctx = published();
         verify(applicationService).updateApplicationStatus(BUSINESS_KEY, KO);
         assertThat(ctx.getErrors())
-                .extracting(Error::getErrorCode, Error::getErrorMessage)
+                .extracting(Error::getCode, Error::getErrorMessage)
                 .containsExactly(tuple("502", "SOAP Call Error"));
     }
 
@@ -150,7 +150,7 @@ class ProxyListenerTest {
         ProxyContext ctx = published();
         verifyNoInteractions(integrityCheckService, applicationService);
         assertThat(ctx.getErrors())
-                .extracting(Error::getErrorCode, Error::getErrorMessage)
+                .extracting(Error::getCode, Error::getErrorMessage)
                 .containsExactly(tuple("400", ProxyContextValidator.BUSS_KEY_EMPTY));
     }
 
@@ -161,7 +161,7 @@ class ProxyListenerTest {
         ProxyContext ctx = published();
         verifyNoInteractions(integrityCheckService, applicationService);
         assertThat(ctx.getErrors())
-                .extracting(Error::getErrorCode, Error::getErrorMessage)
+                .extracting(Error::getCode, Error::getErrorMessage)
                 .containsExactly(tuple("400", ProxyContextValidator.FLOW_ID_EMPTY));
     }
 
@@ -174,7 +174,7 @@ class ProxyListenerTest {
         ProxyContext ctx = published();
         verifyNoInteractions(applicationService);
         assertThat(ctx.getErrors()).hasSize(1);
-        assertThat(ctx.getErrors().get(0).getErrorCode()).isEqualTo("500");
+        assertThat(ctx.getErrors().get(0).getCode()).isEqualTo("500");
         assertThat(ctx.getErrors().get(0).getErrorMessage()).contains("Error Occurred", BUSINESS_KEY, FLOW_ID);
     }
 

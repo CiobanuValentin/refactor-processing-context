@@ -87,7 +87,7 @@ class IntegrityCheckServiceTest {
         verify(applicationService).saveApplicationRequest(same(ctx));
         assertThat(mockingDetails(mappingService).getInvocations()).isEmpty();
         assertThat(ctx.getErrors())
-                .extracting(Error::getErrorCode, Error::getErrorMessage)
+                .extracting(Error::getCode, Error::getErrorMessage)
                 .containsExactly(tuple("400", LOAN_EMPTY));
     }
 
@@ -99,7 +99,7 @@ class IntegrityCheckServiceTest {
 
         verifyNoInteractions(mappingService);
         assertThat(ctx.getErrors()).hasSize(1);
-        assertThat(ctx.getErrors().get(0).getErrorCode()).isEqualTo("500");
+        assertThat(ctx.getErrors().get(0).getCode()).isEqualTo("500");
         assertThat(ctx.getErrors().get(0).getErrorMessage()).contains(BUSINESS_KEY, "db down");
     }
 

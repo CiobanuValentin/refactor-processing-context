@@ -83,7 +83,7 @@ class IntegrityCheckServiceTest {
         assertThat(invokedMethods(applicationService)).containsExactly("saveApplicationRequest");
         assertThat(invokedMethods(visCheckService)).isEmpty();
         assertThat(processingContext.getErrors())
-                .extracting(Error::getErrorCode, Error::getErrorMessage)
+                .extracting(Error::getCode, Error::getErrorMessage)
                 .containsExactly(tuple("400", "Unable to process VIS data. "
                         + "No valid Customers or Companies found in Application with businessKey: " + BUSINESS_KEY));
     }
@@ -96,7 +96,7 @@ class IntegrityCheckServiceTest {
         assertThat(invokedMethods(applicationService)).containsExactly("saveApplicationRequest");
         assertThat(invokedMethods(visCheckService)).isEmpty();
         assertThat(processingContext.getErrors())
-                .extracting(Error::getErrorCode, Error::getErrorMessage)
+                .extracting(Error::getCode, Error::getErrorMessage)
                 .containsExactly(tuple("400", LOAN_EMPTY));
     }
 
@@ -118,7 +118,7 @@ class IntegrityCheckServiceTest {
 
         assertThat(invokedMethods(visCheckService)).isEmpty();
         assertThat(processingContext.getErrors()).hasSize(1);
-        assertThat(processingContext.getErrors().get(0).getErrorCode()).isEqualTo("500");
+        assertThat(processingContext.getErrors().get(0).getCode()).isEqualTo("500");
         assertThat(processingContext.getErrors().get(0).getErrorMessage()).contains("Database down", BUSINESS_KEY);
     }
 }

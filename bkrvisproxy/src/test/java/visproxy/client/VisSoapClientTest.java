@@ -63,7 +63,7 @@ class VisSoapClientTest {
         assertThat(result.getErrors()).hasSize(1);
         String message = result.getErrors().get(0).getErrorMessage();
         assertThat(ctx.getErrors())
-                .extracting(Error::getErrorCode, Error::getErrorMessage)
+                .extracting(Error::getCode, Error::getErrorMessage)
                 .containsExactly(tuple(expectedCode, TECHNICAL_PREFIX + message));
         return message;
     }
@@ -94,7 +94,7 @@ class VisSoapClientTest {
 
         assertThat(result.getResponse()).isSameAs(response);
         assertThat(ctx.getErrors())
-                .extracting(Error::getErrorCode, Error::getErrorMessage)
+                .extracting(Error::getCode, Error::getErrorMessage)
                 .containsExactly(
                         tuple("E1", "VIS Returned an error: E1:Invalid client"),
                         tuple("E2", "VIS Returned an error: E2:Limit exceeded"));

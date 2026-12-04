@@ -68,7 +68,7 @@ class EvaSoapClientTest {
                 .extracting(ErrorType::getCode, ErrorType::getMessage)
                 .containsExactly(tuple(code, message));
         assertThat(ctx.getErrors())
-                .extracting(Error::getErrorCode, Error::getErrorMessage)
+                .extracting(Error::getCode, Error::getErrorMessage)
                 .containsExactly(tuple(code, "Error when executing the EVA external SOAP call " + callType + " " + message));
     }
 
@@ -107,7 +107,7 @@ class EvaSoapClientTest {
 
         assertThat(result).isSameAs(response);
         assertThat(ctx.getErrors())
-                .extracting(Error::getErrorCode, Error::getErrorMessage)
+                .extracting(Error::getCode, Error::getErrorMessage)
                 .containsExactly(
                         tuple("E1", EVA_CALL + " returned error E1: Invalid client"),
                         tuple("E2", EVA_CALL + " returned error E2: Limit exceeded"));
@@ -124,7 +124,7 @@ class EvaSoapClientTest {
         evaSoapClient.evaCompanyRequest(ctx, companyRequest);
 
         assertThat(ctx.getErrors())
-                .extracting(Error::getErrorCode, Error::getErrorMessage)
+                .extracting(Error::getCode, Error::getErrorMessage)
                 .containsExactly(tuple("E1", EVA_COMPANY_CALL + " returned error E1: Unknown company"));
     }
 
