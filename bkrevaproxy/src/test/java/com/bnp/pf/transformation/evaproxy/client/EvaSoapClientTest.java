@@ -143,7 +143,10 @@ class EvaSoapClientTest {
     void evaRequest_whenSoapFault_shouldReturnAndRegister502Error() {
         SOAPFault fault = mock(SOAPFault.class);
         when(fault.getFaultString()).thenReturn("Service unavailable");
-        when(evaPort.eva(request)).thenThrow(new SOAPFaultException(fault));
+        // Exceptia se creeaza inainte de when(...): constructorul ei apeleaza mock-ul fault, iar un apel pe alt mock
+        // in mijlocul unui stubbing da UnfinishedStubbingException.
+        SOAPFaultException soapFault = new SOAPFaultException(fault);
+        when(evaPort.eva(request)).thenThrow(soapFault);
 
         EvaResponse result = evaSoapClient.evaRequest(ctx, request);
 
