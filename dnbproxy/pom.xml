@@ -1,0 +1,342 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.bnpp.pf.pfspring</groupId>
+        <artifactId>pf-spring-parent</artifactId>
+        <version>17.4.9</version>
+    </parent>
+
+    <groupId>com.bnpp.pf.transformation</groupId>
+    <artifactId>DNBProxy</artifactId>
+    <version>${revision}</version>
+    <name>D &amp; B PROXY</name>
+    <description>D &amp; B proxy for transformation project</description>
+
+    <scm>
+        <connection>scm:git:${CI_PROJECT_URL}</connection>
+        <developerConnection>scm:git:${CI_PROJECT_URL}</developerConnection>
+        <url>${CI_PROJECT_URL}</url>
+        <tag>HEAD</tag>
+    </scm>
+
+    <properties>
+        <java.version>17</java.version>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <env>tst</env>
+
+        <!-- BOMs (pf.spring.bom.version comes from pf-spring-parent) -->
+        <spring-cloud.version>2025.0.0</spring-cloud.version>
+
+        <!-- internal libraries -->
+        <proxy-obs-common.version>0.11.0-arval.1</proxy-obs-common.version>
+        <proxy-obs-kafka-autoconfigure.version>0.3.0</proxy-obs-kafka-autoconfigure.version>
+
+        <!-- third-party libraries -->
+        <lombok.version>1.18.38</lombok.version>
+        <modelmapper.version>3.1.0</modelmapper.version>
+        <gson.version>2.12.1</gson.version>
+        <avro.version>1.11.6</avro.version>
+        <postgresql.version>42.7.11</postgresql.version>
+        <commons-collections4.version>4.5.0</commons-collections4.version>
+        <jackson-databind-nullable.version>0.2.10</jackson-databind-nullable.version>
+        <swagger-annotations.version>2.2.28</swagger-annotations.version>
+        <stax2-api.version>4.2.2</stax2-api.version>
+
+        <!-- plugins -->
+        <maven-javadoc-plugin.version>3.6.2</maven-javadoc-plugin.version>
+        <jacoco.version>0.8.11</jacoco.version>
+
+        <!-- sonar -->
+        <sonar.coverage.exclusions>
+            **/dnbproxy/config/**, **/dnbproxy/entity/**, **/dnbproxy/repository/**, **/DNBProxyApplication.java
+        </sonar.coverage.exclusions>
+    </properties>
+
+    <distributionManagement>
+        <repository>
+            <id>pf_releases</id>
+            <name>BNPP-PF Releases</name>
+            <url>https://devpico-pfc.dev.echonet/nexus3/repository/pf_releases</url>
+        </repository>
+        <snapshotRepository>
+            <id>pf_snapshots</id>
+            <name>BNP-PF Snapshots</name>
+            <url>https://devpico-pfc.dev.echonet/nexus3/repository/pf_snapshots</url>
+            <uniqueVersion>false</uniqueVersion>
+        </snapshotRepository>
+    </distributionManagement>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>com.bnpp.pf.pfspring</groupId>
+                <artifactId>pf-spring-bom</artifactId>
+                <version>${pf.spring.bom.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.springframework.cloud</groupId>
+                <artifactId>spring-cloud-dependencies</artifactId>
+                <version>${spring-cloud.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <dependencies>
+        <!-- pf-spring starters -->
+        <dependency>
+            <groupId>com.bnpp.pf.pfspring</groupId>
+            <artifactId>pf-spring-starter-web</artifactId>
+            <exclusions>
+                <exclusion>
+                    <groupId>io.micrometer</groupId>
+                    <artifactId>micrometer-core</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>com.bnpp.pf.pfspring</groupId>
+            <artifactId>pf-spring-starter-rest-server</artifactId>
+            <exclusions>
+                <exclusion>
+                    <groupId>io.swagger.core.v3</groupId>
+                    <artifactId>swagger-annotations-jakarta</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>com.bnpp.pf.pfspring</groupId>
+            <artifactId>pf-spring-starter-rest-client</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.bnpp.pf.pfspring</groupId>
+            <artifactId>pf-spring-starter-jpa</artifactId>
+            <exclusions>
+                <exclusion>
+                    <groupId>com.querydsl</groupId>
+                    <artifactId>querydsl-core</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>com.bnpp.pf.pfspring</groupId>
+            <artifactId>pf-spring-starter-liquibase</artifactId>
+        </dependency>
+
+        <!-- spring cloud vault -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-vault-config</artifactId>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.bouncycastle</groupId>
+                    <artifactId>bcprov-jdk15on</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.bouncycastle</groupId>
+                    <artifactId>bcprov-jdk18on</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.bouncycastle</groupId>
+                    <artifactId>bcutil-jdk15on</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.bouncycastle</groupId>
+                    <artifactId>bcutil-jdk18on</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.bouncycastle</groupId>
+                    <artifactId>bcpkix-jdk15on</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.bouncycastle</groupId>
+                    <artifactId>bcpkix-jdk18on</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-vault-config-databases</artifactId>
+        </dependency>
+
+        <!-- proxy-obs (common-api, kafka) -->
+        <dependency>
+            <groupId>com.bnpp.pf.proxy.common</groupId>
+            <artifactId>proxy-obs-common</artifactId>
+            <version>${proxy-obs-common.version}</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.springframework.data</groupId>
+                    <artifactId>spring-data-elasticsearch</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>com.bnpp.pf.proxy.kafka.autoconfigure</groupId>
+            <artifactId>proxy-obs-kafka-autoconfigure</artifactId>
+            <version>${proxy-obs-kafka-autoconfigure.version}</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>io.swagger.core.v3</groupId>
+                    <artifactId>swagger-annotations-jakarta</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>at.yawk.lz4</groupId>
+                    <artifactId>lz4-java</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.avro</groupId>
+            <artifactId>avro</artifactId>
+            <version>${avro.version}</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>com.fasterxml.jackson.core</groupId>
+                    <artifactId>jackson-core</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+
+        <!-- database -->
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <version>${postgresql.version}</version>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!-- libraries -->
+        <dependency>
+            <groupId>org.modelmapper</groupId>
+            <artifactId>modelmapper</artifactId>
+            <version>${modelmapper.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.google.code.gson</groupId>
+            <artifactId>gson</artifactId>
+            <version>${gson.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-collections4</artifactId>
+            <version>${commons-collections4.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.openapitools</groupId>
+            <artifactId>jackson-databind-nullable</artifactId>
+            <version>${jackson-databind-nullable.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.swagger.core.v3</groupId>
+            <artifactId>swagger-annotations</artifactId>
+            <version>${swagger-annotations.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.codehaus.woodstox</groupId>
+            <artifactId>stax2-api</artifactId>
+            <version>${stax2-api.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <version>${lombok.version}</version>
+            <scope>provided</scope>
+        </dependency>
+
+        <!-- test -->
+        <dependency>
+            <groupId>com.bnpp.pf.pfspring</groupId>
+            <artifactId>pf-spring-starter-test</artifactId>
+            <scope>test</scope>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.eclipse.angus</groupId>
+                    <artifactId>jakarta.mail</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- executable jar -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>repackage</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <release>${java.version}</release>
+                    <annotationProcessorPaths>
+                        <path>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                            <version>${lombok.version}</version>
+                        </path>
+                    </annotationProcessorPaths>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-javadoc-plugin</artifactId>
+                <version>${maven-javadoc-plugin.version}</version>
+                <configuration>
+                    <failOnError>false</failOnError>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>${jacoco.version}</version>
+                <executions>
+                    <execution>
+                        <id>prepare-agent</id>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>report</id>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.basepom.maven</groupId>
+                <artifactId>duplicate-finder-maven-plugin</artifactId>
+                <configuration>
+                    <ignoredResourcePatterns>
+                        <ignoredResourcePattern>.*\.html</ignoredResourcePattern>
+                        <ignoredResourcePattern>META-INF/.*</ignoredResourcePattern>
+                        <ignoredResourcePattern>about_files/.*</ignoredResourcePattern>
+                        <ignoredResourcePattern>plugin\.properties</ignoredResourcePattern>
+                        <ignoredResourcePattern>.properties</ignoredResourcePattern>
+                        <ignoredResourcePattern>.*\.yaml</ignoredResourcePattern>
+                        <ignoredResourcePattern>.*\.yml</ignoredResourcePattern>
+                        <ignoredResourcePattern>.*\.json</ignoredResourcePattern>
+                        <ignoredResourcePattern>.*classes/resources</ignoredResourcePattern>
+                    </ignoredResourcePatterns>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>
