@@ -15,7 +15,9 @@ Clase noi pentru common-api, sedproxy, ratproxy și rvdrproxy, scrise după poze
 | `sedproxy/` | listener, `SedProcessingService`, `SedProcessorService`, clientul DES | sedproxy |
 | `ratproxy/` | listener, `RatProcessingService`, `RatMappingService`, GET-ul de rezultate, test | ratproxy |
 | `bkrvisproxy/` | listener, servicii, client SOAP, config; vezi `MIGRATION.md` | bkrvisproxy |
-| `rvdrproxy/` | `IntegrityCheckService` | rvdrproxy |
+| `rvdrproxy/` | listener, servicii, client SOAP, config; vezi `MIGRATION.md` | rvdrproxy |
+| `bkrevaproxy/` | listener, servicii, client SOAP, config; vezi `MIGRATION.md` | bkrevaproxy |
+| `scalproxy/` | listener, servicii (client REST neschimbat), config; vezi `MIGRATION.md` | scalproxy |
 | `snippets/` | fragmente de aplicat în alte clase (vis, cki, rat) | nu se compilează |
 | `pending/` | propuneri necomparate cu legacy, scoase din flux | nu se integrează |
 | `reference/` | codul existent, transcris din poze, doar ca exemplu | nu se integrează |

@@ -53,7 +53,11 @@ Scris complet pe noul common, cu teste (`rvdrproxy/` + `MIGRATION.md`); în curs
 
 ### bkrevaproxy
 
-În lucru din 02.12 (`bkrevaproxy/` + `MIGRATION.md`): clasele din `main` sunt scrise, `MappingServiceTest` lipsește, legacy nevăzut.
+Scris complet pe noul common, cu teste (`bkrevaproxy/` + `MIGRATION.md`), comparat cu legacy.
+
+### scalproxy
+
+Scris complet pe noul common, cu teste (`scalproxy/` + `MIGRATION.md`, pozele din 04.12). Apelurile externe sunt REST; clientul și partea OAuth2 rămân neschimbate. Legacy nevăzut.
 
 ### sed, rat
 
