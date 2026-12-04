@@ -59,6 +59,10 @@ Scris complet pe noul common, cu teste (`bkrevaproxy/` + `MIGRATION.md`), compar
 
 Scris complet pe noul common, cu teste (`scalproxy/` + `MIGRATION.md`, pozele din 04.12). Apelurile externe sunt REST; clientul și partea OAuth2 rămân neschimbate. Legacy nevăzut.
 
+### dnbproxy
+
+Rescris de la zero pe noul common, cu teste (`dnbproxy/` + `MIGRATION.md`, pozele din 04.12). Logica 1:1 cu legacy (comenzile Camunda, cache, erori per companie); în plus, `dnb_eventindicator` publică și erorile DNB (decis 04.12). Migrarea din cloud avea multe bug-uri, listate în `MIGRATION.md`. Cele 6 scripturi SQL rămân (au rulat pe mediu), verificate față de entități.
+
 ### sed, rat
 
 Clase scrise parțial din poze; vezi `MISSING.md`. Se fac ultimele.
