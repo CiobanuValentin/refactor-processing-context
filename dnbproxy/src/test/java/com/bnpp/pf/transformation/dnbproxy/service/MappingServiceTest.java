@@ -195,8 +195,9 @@ class MappingServiceTest {
         Organisation company = organisation("11111111");
         loan.setCompanies(List.of(company));
         RequestCompany request = givenDnbRequestFor(company);
-        when(dnbRestExternalClient.executeRequestDnB(same(request)))
-                .thenReturn(dunsErrors(errorType("E001", "Company not found"), errorType("E002", "Invalid country")));
+        // construit inainte de when(...): dunsErrors stubbeaza un mock, nu poate sta in thenReturn (UnfinishedStubbing)
+        ResponseRoot errors = dunsErrors(errorType("E001", "Company not found"), errorType("E002", "Invalid country"));
+        when(dnbRestExternalClient.executeRequestDnB(same(request))).thenReturn(errors);
 
         List<ErrorHandler> failed = mappingService.checkCompany(ctx, loan);
 
@@ -236,7 +237,9 @@ class MappingServiceTest {
         assertThat(saved.get(0).getErrorHandlerJson()).isEqualTo(errorHandlerJson(expected));
         assertThat(saved.get(1).getResponseRootJson()).isEqualTo(RESPONSE_JSON);
         assertThat(saved.get(1).getErrorHandlerJson()).isEqualTo(noErrorsJson());
-        verify(cachingService).saveProxyCache(eq(PRODUCER), anyInt(), eq(gson.toJson(workingRequest)), eq(RESPONSE_JSON));
+        // calculat inainte de verify: gson e spy, iar un apel pe el intre matchere da InvalidUseOfMatchers
+        String workingRequestJson = gson.toJson(workingRequest);
+        verify(cachingService).saveProxyCache(eq(PRODUCER), anyInt(), eq(workingRequestJson), eq(RESPONSE_JSON));
     }
 
     @Test
