@@ -1,6 +1,8 @@
 // REFERINTA - cod existent (legacy, proxyobs master), transcris din poze. Nu se compileaza si poate contine
 // erori de transcriere. Liniile taiate in poza sunt marcate cu /* ...taiat */. Importurile si campurile nu erau vizibile.
 // com.bnp.pf.transformation.ckiproxy.consumer
+// Reconfirmat din pozele din 07.12: PROXY_NAME = "BKR_CKI_PROXY"; statusTopic = kafka.producers[0], errorTopic =
+// kafka.producers[1]; campuri: orchestrationMessageService, applicationRepository, mappingService.
 
     @KafkaListener(topics = "${kafka.consumers[0].topic}", containerFactory = "#{kafkaListenerContainerFactory['${kafka.consumers[0].topic}']}")
     public void consume(@Payload OrchestrationMessage signal, @Header(CORRELATION_HEADER) String correlation) {

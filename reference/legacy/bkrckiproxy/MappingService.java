@@ -72,13 +72,32 @@ public class MappingService {
         return parameters != null && !(StringUtil.isNullOrEmpty(parameters.getChannel()) || StringUtil.isNullOrEmpty(parameters.getCompany()) || StringUtil.isNullOrEmpty(parameters.getLabel()));
     }
 
-    // isEligibleCustomers, isEligibleCustomersCoHolder, getCompanies: identice cu cele din cloud.
+    // Transcrise din pozele din 07.12.
+    public boolean isEligibleCustomers(Loan loan) {
+        if (("1".equals(loan.getCreditType()) || "3".equals(loan.getCreditType())) && loan.getCompanies() != null && !loan.getCompanies().isEmpty() && getCompanies(loan)) {
+            return true;
+        } else {
+            return !("1".equals(loan.getCreditType()) || "3".equals(loan.getCreditType()));
+        }
+    }
+
+    public boolean isEligibleCustomersCoHolder(Loan loan, Customer customer) {
+        if (("1".equals(loan.getCreditType()) || "3".equals(loan.getCreditType())) && loan.getCompanies() != null && !loan.getCompanies().isEmpty() && CO_HOLDER.getApplicant().equals(customer.getApplica/* ...taiat */) {
+            return true;
+        } else {
+            return !("1".equals(loan.getCreditType()) || "3".equals(loan.getCreditType()));
+        }
+    }
 
     public boolean validApplicantName(Loan loan) {
         return loan.getCustomers().stream().anyMatch(customer -> HOLDER.getApplicant().equals(customer.getApplicantType())
                 || HOLDER_PARTNER.getApplicant().equals(customer.getApplicantType())
                 || CO_HOLDER.getApplicant().equals(customer.getApplicantType())
                 || CO_HOLDER_PARTNER.getApplicant().equals(customer.getApplicantType()));
+    }
+
+    private boolean getCompanies(Loan loan) {
+        return loan.getCompanies().stream().anyMatch(company -> VOF.getValue().equals(company.getLegalStructure()) || EENMANSZAAK.getValue().equals(company.getLegalStructure()) || CV.getValue/* ...taiat */);
     }
 
     public boolean isCkiExists(Customer customers) {
