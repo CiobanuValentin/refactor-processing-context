@@ -1,6 +1,6 @@
 # bkrckiproxy pe common-api nou
 
-**Stare: în pregătire (07.12).** Legacy transcris complet în `reference/legacy/bkrckiproxy/`; din cloud există doar `MappingService` (parțial, din 25.11). Nicio clasă nouă scrisă încă.
+**Stare (07.12): clasele din `main` sunt scrise, testele nu.** Nimic compilat. Legacy e în `reference/legacy/bkrckiproxy/`, cloud (branch `arval`) în `reference/cloud/bkrckiproxy/`.
 
 ## Ce are în plus față de celelalte proxy-uri
 
@@ -48,15 +48,61 @@ Ce arată diagrama pentru cki:
 4. `sender == arvl`: câmpul din mesaj (în common: `flowId` care începe cu `arvl`, `isArvalNlFlow()`), de confirmat că e același lucru.
 5. Partea A (`ARVAL_APPLICATION`): rămâne în cki, cu mesaj `ArvalOrchestrationMessage`?
 
+## Ce se face cu fiecare fișier
+
+`src/main/java/com/bnpp/pf/transformation/ckiproxy/`
+
+| Fișier | Ce se face |
+|---|---|
+| `builder/ApplicationBuilderPG` | **șters**: cki nu e agregator |
+| `internalfetcher/CkiFetcher` | **șters** (îl folosea doar builder-ul; de verificat usages) |
+| `config/proxy/*MapperConfig` (7 clase) | **șterse** |
+| `config/PartialDataFetcherConfig`, `ProxyDtoBuilderConfig` | **șterse** |
+| `config/RestClientConfig` | **șters** dacă îl folosea doar fetcher-ul (de verificat) |
+| `config/CollectErrorConfig`, `GeneralNullOrEmptyCheckServiceConfig` | **șterse** |
+| `config/KafkaConfig` | **înlocuit** sau șters, ca la celelalte proxy-uri; nu mai există `ProcessingFailedException` / `ArvalProcessingFailedException` |
+| `config/ProxyObsBeansConfig` | **nou** |
+| `config/ApplicationServiceConfig`, `CachingServiceConfig`, `MappingConfig`, `SoapClientConfig` | neschimbate (nevăzute) |
+| `kafka/KafkaPublisher` | **șters** (cel din common are și `arvalPublishToKafka`) |
+| `controller/ProxyConsumer` | **înlocuit**: ambele fluxuri pe `ProxyContext` |
+| `controller/BkrCkiController` | **înlocuit**: `/checkCki` întoarce `List<GeneralProxyObsDto>` |
+| `client/SoapClient` | **înlocuit**: fără `CollectError`, `index`, `errorMessage` |
+| `service/CkiNullOrEmptyCheckService` | **șters**, înlocuit de `service/IntegrityCheckService` (nou) |
+| `service/MappingService` | **înlocuit** |
+| `repository/CheckCkiRequestAndResponseRepository` | **înlocuit**: `findAllBy...OrderByCreationDesc` |
+| `dto/`, `entity/` | neschimbate (nevăzute) |
+
+## Probleme găsite în cloud și cum sunt tratate
+
+1. **Aplicația construită cu `ApplicationBuilderPG`**: cki chema celelalte 6 proxy-uri și mapa rezultatele lor (și pe ale lui, din rulări anterioare) pe aplicație înainte de a o salva. Scos; se salvează aplicația din mesaj.
+2. **Stare partajată**: `CkiNullOrEmptyCheckService.application` era câmp pe un bean singleton, scris de fluxul granting și citit de `arvalSaveApplication`. Fluxul Arval salva deci ultima aplicație văzută de fluxul granting (sau `null`), nu pe cea din mesajul Arval; două mesaje simultane se puteau încurca. Acum aplicația se citește din context.
+3. **Cache**: cheia era `ckiRequest.hashCode()` pe obiectul generat din WSDL, fără compararea cererii. Dacă clasa nu suprascrie `hashCode`, cache-ul nu nimerește niciodată; dacă o suprascrie, două cereri diferite cu același hash ar primi același răspuns. Acum: hash-ul JSON-ului cererii + compararea textului, ca în vis / rvdr / eva. **De confirmat.**
+4. **Erorile salvate pe rând**: cloud punea în `errorHandlerJson` toate erorile adunate în context până atunci (și ale clienților anteriori). Legacy salva erorile clientului respectiv; așa e acum.
+5. **Validările nu opreau procesarea**: după o verificare eșuată, consumer-ul mergea mai departe (`loanCheck` pe aplicație `null` dădea excepție și retry). Acum validatorul oprește, se publică KO + error.
+6. **Endpoint**: întorcea un singur rând sau `null`; acum listă.
+
+## Diferențe față de legacy care rămân (existau deja în cloud)
+
+1. La răspuns cu erori, legacy salva rândul fără `response`; cloud salvează JSON-ul răspunsului. Pentru mapperul din common e echivalent (verifică `getResult() != null`).
+2. Textele de pe topicul de error sunt cele din cloud: `CKI Returned error <cod>:<mesaj>`, `error when executing external soap call singleBkrRequest() <mesaj>`, `Parameters for CKI request not provided in the application request for business key <bk> and flowId <flow>` (legacy: „CKI Parameters not received").
+3. Cache: legacy căuta după câmpurile persoanei și `request.validity`; cloud după hash, valabilitatea e în `CachingService` din common (nevăzut).
+
+## Flow-ul Arval în codul nou
+
+- `consumeGranting`: după `publish(...)`, dacă `ctx.isArvalNlFlow()` și nu sunt erori, `publishArvalStatus` pe `kafka.producers[2]` cu `scope=bkr_cki_data`. Mesajul conține `STATUS=OK` + `scope`, **nu aplicația** (așa era și în cloud, deși diagrama spune „passing updated inputForm as Application").
+- `consumeArval` (`kafka.consumers[1]`): validare, salvarea aplicației, apoi `publishArval`: la OK `STATUS=OK` + `scope=application_data` pe topicul Arval; la KO `STATUS=KO` pe topicul Arval și erorile pe topicul de error, ca mesaje Arval.
+
+Întrebări rămase pentru Arval:
+1. Pe flow Arval cu KO la verificarea CKI nu pleacă nimic pe topicul Arval (ca în cloud). E corect?
+2. Diagrama spune că mesajul de pe `ARVAL_APPLICATION_STATUS` duce aplicația actualizată; codul din cloud nu o trimite. Cine are dreptate?
+3. `consumeArval` nu verifică `sender == arvl` (nici în cloud).
+
 ## Ce mai lipsește (poze)
 
-Legacy: nimic (complet pentru ce se migrează).
-
-Cloud (branch-ul curent), tot proiectul:
-1. Arborele de fișiere (`main` și `test`).
-2. Listener-ele (normal și Arval), cu topicurile.
-3. `IntegrityCheckService` (sau echivalentul), `MappingService` întreg, `SoapClient`, serviciul de cache.
-4. Controllerul, repository-ul, entitatea.
-5. `config/` (inclusiv `KafkaConfig`, `SoapClientConfig`, OAuth).
-6. `application.yml`: `kafka.consumers`, `kafka.producers`, `proxy-name`.
-7. Testele existente.
+Cloud:
+1. Testele existente (`src/test`): lista și clasele pentru `ProxyConsumer`, `MappingService`, `SoapClient`, `CkiNullOrEmptyCheckService`, controller.
+2. `SoapClient` și `MappingService` cu importurile desfăcute (pachetul WSDL, `CkiParameters`, `StringUtil`, constantele `VOF` / `EENMANSZAAK` / `CV`, `COMPANY_PERSON` / `CO_HOLDER`).
+3. `dto/CheckCkiRequestAndResponseDto` și `entity/CheckCkiRequestAndResponseEntity`.
+4. `application.yml`: `kafka.consumers`, `kafka.producers` (3 topicuri), `proxy-name`.
+5. `KafkaConfig` și `RestClientConfig`; usages pentru `CkiFetcher`; ce e în pachetul `test` de sub `main`.
+6. Dacă `SingleBkrRequest` (generat din WSDL) are `hashCode()` / `equals()`.
