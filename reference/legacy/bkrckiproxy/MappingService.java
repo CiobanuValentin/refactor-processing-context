@@ -82,7 +82,7 @@ public class MappingService {
     }
 
     public boolean isEligibleCustomersCoHolder(Loan loan, Customer customer) {
-        if (("1".equals(loan.getCreditType()) || "3".equals(loan.getCreditType())) && loan.getCompanies() != null && !loan.getCompanies().isEmpty() && CO_HOLDER.getApplicant().equals(customer.getApplica/* ...taiat */) {
+        if (("1".equals(loan.getCreditType()) || "3".equals(loan.getCreditType())) && loan.getCompanies() != null && !loan.getCompanies().isEmpty() && CO_HOLDER.getApplicant().equals(customer.getApplicantType())) {
             return true;
         } else {
             return !("1".equals(loan.getCreditType()) || "3".equals(loan.getCreditType()));
@@ -97,7 +97,7 @@ public class MappingService {
     }
 
     private boolean getCompanies(Loan loan) {
-        return loan.getCompanies().stream().anyMatch(company -> VOF.getValue().equals(company.getLegalStructure()) || EENMANSZAAK.getValue().equals(company.getLegalStructure()) || CV.getValue/* ...taiat */);
+        return loan.getCompanies().stream().anyMatch(company -> VOF.getValue().equals(company.getLegalStructure()) || EENMANSZAAK.getValue().equals(company.getLegalStructure()) || CV.getValue().equals(company.getLegalStructure()));
     }
 
     public boolean isCkiExists(Customer customers) {
@@ -583,7 +583,32 @@ public class MappingService {
         return coHolder.isPresent() ? LOW : MEDIUM;
     }
 
-    // createSingleBrokerRequest, createCallRequestData, createCallPerson, getDateType, getAddressType, getZipCode,
-    // getHouseNumberType (liniile 663-725): identice cu cele din cloud; singura diferenta e
-    // trim().length() > 0 in loc de !trim().isEmpty() la initiale.
+    // Transcrise din pozele din 07.12 (liniile 663-685).
+    private SingleBkrRequest createSingleBrokerRequest(Customer customer, CkiParameters parameters) {
+        var singleBkrRequest = new SingleBkrRequest();
+        singleBkrRequest.setCallRequestData(createCallRequestData(parameters));
+        singleBkrRequest.setPerson(createCallPerson(customer));
+        singleBkrRequest.setEvaRequest(false);
+        return singleBkrRequest;
+    }
+
+    private CallRequestDataType createCallRequestData(CkiParameters parameters) {
+        var callRequest = new CallRequestDataType();
+        callRequest.setCompany(parameters.getCompany());
+        callRequest.setChannel(parameters.getChannel());
+        callRequest.setLabel(parameters.getLabel());
+        return callRequest;
+    }
+
+    private SinglePersonRequestData createCallPerson(Customer customer) {
+        var callPerson = new SinglePersonRequestData();
+        callPerson.setName(customer.getLastName());
+        callPerson.setDateOfBirth(getDateType(customer.getBirthDate()));
+        callPerson.setInitials((customer.getInitialsName() != null && customer.getInitialsName().trim().length() > 0) ? cus/* ...taiat */);
+        callPerson.setAddress(getAddressType(customer));
+        return callPerson;
+    }
+
+    // getDateType, getAddressType, getZipCode, getHouseNumberType (pana la linia 725): identice cu cele din cloud
+    // (comparate pe 25.11).
 }
