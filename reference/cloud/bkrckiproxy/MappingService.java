@@ -1,9 +1,7 @@
-// REFERINTA - cod existent (cloud, bkrckiproxy), transcris din poze. Nu se compileaza si poate contine erori de transcriere.
-// Liniile taiate in poza sunt marcate cu /* ...taiat */. Importurile nu erau vizibile.
+// REFERINTA - cod existent (cloud, bkrckiproxy, branch arval), transcris din pozele din 07.12.
+// Nu se compileaza si poate contine erori de transcriere. Importurile nu erau vizibile; liniile taiate: /* ...taiat */.
+// Complet (liniile 49-262). Versiunea partiala din 25.11 e in MappingService-2026-11-25.java.
 package com.bnpp.pf.transformation.ckiproxy.service;
-
-// De observat: aici CollectError e folosit fara context (collectError.addError(code, msg), getErrorMap(),
-// removeDuplicateErrors()), deci proxy-ul e pe o versiune de common in care CollectError tine starea in bean.
 
 @Service
 @Slf4j
@@ -16,10 +14,9 @@ public class MappingService {
     private final CollectError collectError;
     private final ModelMapper modelMapper;
 
-    private final Gson gson = GsonBuilder.createGson();
+    private final Gson gson = GsonInstance.createGson();
 
-
-    public void checkCki(Application application, String flowId, String producer, String businessKey, AtomicInteger index, Signal errorMessage, Loan loan) {
+    public void checkCki(ProcessingContext processingContext, Application application, String flowId, String producer, String businessKey, AtomicInteger index, Signal errorMessage, Loan loan) {
         log.info("Checking the Cki for business key {} ", businessKey);
 
         if (Objects.nonNull(loan) && CollectionUtils.isNotEmpty(loan.getCustomers())) {
@@ -32,45 +29,56 @@ public class MappingService {
                         int ckiRequestHashCode = ckiRequest.hashCode();
 
                         cachingService.searchInCache(ckiRequestHashCode).ifPresentOrElse(generalProxyObsCacheDto -> {
-                                    log.info("Found response in cache for Customer {} and for business key {}, No need to call SingleBkr ", customer.getFirstName(), businessKey);
+                                    log.info("Found response in cache for Customer {} and for business key {}. No need to call SingleBkr ", customer.getFirstName(), businessKey);
                                     cachingService.updateModifiedDateAndModifiedBy(producer, ckiRequestHashCode);
-                                    createAndSaveCki(businessKey, generalProxyObsCacheDto, flowId);
+                                    createAndSaveCki(processingContext, businessKey, generalProxyObsCacheDto, flowId);
                                 },
                                 () -> {
-                                    String singleBkrResponseJson = callExternalSoapService(ckiRequest, customer, businessKey, index, errorMessage);
-                                    cachingService.saveProxyCache(producer, ckiRequestHashCode, gson.toJson(ckiRequest), singleBkrResponseJson);
-                                    createAndSaveCki(businessKey, flowId, singleBkrResponseJson, ckiRequest);
+                                    String singleBkrResponseJson = callExternalSoapService(processingContext, ckiRequest, customer, businessKey, index, errorMessage);
+                                    storeInCache(singleBkrResponseJson, producer, ckiRequestHashCode, ckiRequest);
+                                    createAndSaveCki(processingContext, businessKey, flowId, singleBkrResponseJson, ckiRequest);
                                 });
                     } else {
                         log.info("Party Type is U0x, So not processing for CKI with Applicant Type {} business Key {}", customer.getApplicantType(), application.getLoan().getBusinessKey());
                     }
                 }
             } else {
-                areParametersProvided(parametersProvided, businessKey, flowId, index, errorMessage, application);
+                areParametersProvided(processingContext, parametersProvided, businessKey, flowId, index, errorMessage, application);
             }
         }
 
         log.info("updating the Cki for business key {} ", businessKey);
     }
 
-    private void areParametersProvided(boolean parametersProvided, String businessKey, String flowId, AtomicInteger index, Signal errorMessage, Application application) {
+    private void storeInCache(String singleBkrResponseJson, String producer, int ckiRequestHashCode, SingleBkrRequest ckiRequest) {
+        SingleBkrResponse singleBkrResponse = gson.fromJson(singleBkrResponseJson, SingleBkrResponse.class);
+        if (Objects.isNull(singleBkrResponse.getErrors())) {
+            cachingService.saveProxyCache(producer, ckiRequestHashCode, gson.toJson(ckiRequest), singleBkrResponseJson);
+        } else {
+            log.info("we have errors in response from the external service, so we will not save in the cache");
+        }
+    }
+
+    private void areParametersProvided(ProcessingContext processingContext, boolean parametersProvided, String businessKey, String flowId, AtomicInteger index, Signal errorMessage, Application application) {
         if (BooleanUtils.isFalse(parametersProvided)) {
             log.error("Parameters for CKI request not provided in the application request for business key {} and flowId {}", businessKey, flowId);
-            collectError.addError("400", "CKI Parameters not received");
-            collectError.getErrorMap().put(ERROR_MESSAGE + index.getAndIncrement(),
+            collectError.addError(processingContext, "400", "CKI Parameters not received");
+            processingContext.getErrorMap().put(ERROR_MESSAGE + index.getAndIncrement(),
                     "Parameters for CKI request not provided in the application request for business key " + businessKey + " and flowId " + flowId);
-            collectError.addErrorSignal(errorMessage);
+            collectError.addErrorSignal(processingContext, errorMessage);
         }
         log.info("Not the Eligible customer with credit id {} for business Key {}", application.getLoan().getCreditType(), application.getLoan().getBusinessKey());
     }
 
-    private String callExternalSoapService(SingleBkrRequest ckiRequest, Customer customer, String businessKey, AtomicInteger index, Signal errorMessage) {
+    private String callExternalSoapService(ProcessingContext processingContext, SingleBkrRequest ckiRequest, Customer customer, String businessKey, AtomicInteger index, Signal errorMessage) {
         log.info("Invoking the SingleBkrRequest for Customer {} and for business key {} ", customer.getLastName(), businessKey);
+        String ckiRequestJson = gson.toJson(ckiRequest);
+        log.info("calling external service with the request: {}", ckiRequestJson.replaceAll("\\R", " "));
 
-        SingleBkrResponse singleBkrResponse = soapClient.checkCkiRequest(ckiRequest, index, errorMessage);
-        //SingleBkrResponse singleBkrResponse = SingleBkrResponseBuilder.createSingleBkrResponse();
-
-        return gson.toJson(singleBkrResponse);
+        SingleBkrResponse singleBkrResponse = soapClient.checkCkiRequest(processingContext, ckiRequest, index, errorMessage);
+        String singleBkrResponseJson = gson.toJson(singleBkrResponse);
+        log.info("response after calling external service is: {}", singleBkrResponseJson.replaceAll("\\R", " "));
+        return singleBkrResponseJson;
     }
 
     private boolean areParametersProvided(CkiParameters parameters) {
@@ -86,7 +94,7 @@ public class MappingService {
     }
 
     public boolean isEligibleCustomersCoHolder(Loan loan, Customer customer) {
-        if (("1".equals(loan.getCreditType()) || "3".equals(loan.getCreditType())) && loan.getCompanies() != null && !loan.getCompanies().isEmpty() && CO_HOLDER.getApplicant().equals(customer.getApplic/* ...taiat */)) {
+        if (("1".equals(loan.getCreditType()) || "3".equals(loan.getCreditType())) && loan.getCompanies() != null && !loan.getCompanies().isEmpty() && CO_HOLDER.getApplicant().equals(customer.getApplican/* ...taiat */) {
             return true;
         } else {
             return !("1".equals(loan.getCreditType()) || "3".equals(loan.getCreditType()));
@@ -94,13 +102,13 @@ public class MappingService {
     }
 
     private boolean getCompanies(Loan loan) {
-        return loan.getCompanies().stream().anyMatch(company -> VOF.getValue().equals(company.getLegalStructure()) || EENMANSZAAK.getValue().equals(company.getLegalStructure()) || CV.getValu/* ...taiat */);
+        return loan.getCompanies().stream().anyMatch(company -> VOF.getValue().equals(company.getLegalStructure()) || EENMANSZAAK.getValue().equals(company.getLegalStructure()) || CV.getValue(/* ...taiat */);
     }
 
-    // raspuns gasit in cache
-    private void createAndSaveCki(String businessKey, GeneralProxyObsCacheDto generalProxyObsCacheDto, String flowId) {
+    // raspuns din cache
+    private void createAndSaveCki(ProcessingContext processingContext, String businessKey, GeneralProxyObsCacheDto generalProxyObsCacheDto, String flowId) {
 
-        ErrorHandler errorHandler = collectError.removeDuplicateErrors();
+        ErrorHandler errorHandler = collectError.removeDuplicateErrors(processingContext);
 
         CheckCkiRequestAndResponseDto ckiRequestAndResponseDto = new CheckCkiRequestAndResponseDto();
         ckiRequestAndResponseDto.setBusinessKey(businessKey);
@@ -110,14 +118,14 @@ public class MappingService {
         ckiRequestAndResponseDto.setFlowId(flowId);
 
         CheckCkiRequestAndResponseEntity checkCkiRequestAndResponseEntity = modelMapper.map(ckiRequestAndResponseDto, CheckCkiRequestAndResponseEntity.class);
-        log.info("Saving CheckCkiRequestAndResponseEntity: \n{}", checkCkiRequestAndResponseEntity);
+        log.info("Saving CheckCkiRequestAndResponseEntity in table check_cki_request_and_response: {}", checkCkiRequestAndResponseEntity);
         ckiRequestRepo.save(checkCkiRequestAndResponseEntity);
     }
 
-    // raspuns nou de la serviciul SOAP
-    private void createAndSaveCki(String businessKey, String flowId, String singleBkrResponseJson, SingleBkrRequest ckiRequest) {
+    // raspuns de la serviciul extern
+    private void createAndSaveCki(ProcessingContext processingContext, String businessKey, String flowId, String singleBkrResponseJson, SingleBkrRequest ckiRequest) {
 
-        ErrorHandler errorHandler = collectError.removeDuplicateErrors();
+        ErrorHandler errorHandler = collectError.removeDuplicateErrors(processingContext);
 
         CheckCkiRequestAndResponseDto ckiRequestAndResponseDto = new CheckCkiRequestAndResponseDto();
         ckiRequestAndResponseDto.setBusinessKey(businessKey);
@@ -127,7 +135,7 @@ public class MappingService {
         ckiRequestAndResponseDto.setFlowId(flowId);
 
         CheckCkiRequestAndResponseEntity checkCkiRequestAndResponseEntity = modelMapper.map(ckiRequestAndResponseDto, CheckCkiRequestAndResponseEntity.class);
-        log.info("Saving CheckCkiRequestAndResponseEntity: \n{}", checkCkiRequestAndResponseEntity);
+        log.info("Saving CheckCkiRequestAndResponseEntity in table check_cki_request_and_response: {}", checkCkiRequestAndResponseEntity);
         ckiRequestRepo.save(checkCkiRequestAndResponseEntity);
     }
 
