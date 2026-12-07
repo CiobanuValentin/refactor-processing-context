@@ -38,7 +38,7 @@
         <lombok.version>1.18.38</lombok.version>
         <modelmapper.version>3.1.0</modelmapper.version>
         <gson.version>2.12.1</gson.version>
-        <avro.version>1.11.6</avro.version>
+        <avro.version>1.11.4</avro.version>
         <postgresql.version>42.7.11</postgresql.version>
         <commons-collections4.version>4.5.0</commons-collections4.version>
         <jackson-databind-nullable.version>0.2.10</jackson-databind-nullable.version>
