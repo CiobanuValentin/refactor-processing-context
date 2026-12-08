@@ -55,9 +55,10 @@ Ce arată diagrama pentru cki:
 | Fișier | Ce se face |
 |---|---|
 | `builder/ApplicationBuilderPG` | **șters**: cki nu e agregator |
-| `internalfetcher/CkiFetcher` | **șters** (îl folosea doar builder-ul; de verificat usages) |
+| `internalfetcher/CkiFetcher` | **de păstrat deocamdată**: probabil sursa listei pentru `data` către Arval |
 | `config/proxy/*MapperConfig` (7 clase) | **șterse** |
-| `config/PartialDataFetcherConfig`, `ProxyDtoBuilderConfig` | **șterse** |
+| `config/PartialDataFetcherConfig` | **șters** |
+| `config/ProxyDtoBuilderConfig` | **de păstrat deocamdată** (vezi `CkiFetcher`) |
 | `config/RestClientConfig` | **șters** dacă îl folosea doar fetcher-ul (de verificat) |
 | `config/CollectErrorConfig`, `GeneralNullOrEmptyCheckServiceConfig` | **șterse** |
 | `config/KafkaConfig` | **înlocuit** sau șters, ca la celelalte proxy-uri; nu mai există `ProcessingFailedException` / `ArvalProcessingFailedException` |
@@ -76,7 +77,7 @@ Ce arată diagrama pentru cki:
 
 1. **Aplicația construită cu `ApplicationBuilderPG`**: cki chema celelalte 6 proxy-uri și mapa rezultatele lor (și pe ale lui, din rulări anterioare) pe aplicație înainte de a o salva. Scos; se salvează aplicația din mesaj.
 2. **Stare partajată**: `CkiNullOrEmptyCheckService.application` era câmp pe un bean singleton, scris de fluxul granting și citit de `arvalSaveApplication`. Fluxul Arval salva deci ultima aplicație văzută de fluxul granting (sau `null`), nu pe cea din mesajul Arval; două mesaje simultane se puteau încurca. Acum aplicația se citește din context.
-3. **Cache**: cheia era `ckiRequest.hashCode()` pe obiectul generat din WSDL, fără compararea cererii. Dacă clasa nu suprascrie `hashCode`, cache-ul nu nimerește niciodată; dacă o suprascrie, două cereri diferite cu același hash ar primi același răspuns. Acum: hash-ul JSON-ului cererii + compararea textului, ca în vis / rvdr / eva. **De confirmat.**
+3. **Cache**: cheia este `ckiRequest.hashCode()`. `SingleBkrRequest` (pachet `urn.bkr.wsdl.cki`) implementează `Equals` / `HashCode` generate pe conținut (văzut 08.12), deci cheia funcționează și **rămâne neschimbată**, ca rândurile existente din cache să fie în continuare găsite. Singura adăugire: rândul se folosește doar dacă cererea salvată e identică cu cea curentă (cloud nu compara, deci la coliziune de hash se întorcea răspunsul altui client).
 4. **Erorile salvate pe rând**: cloud punea în `errorHandlerJson` toate erorile adunate în context până atunci (și ale clienților anteriori). Legacy salva erorile clientului respectiv; așa e acum.
 5. **Validările nu opreau procesarea**: după o verificare eșuată, consumer-ul mergea mai departe (`loanCheck` pe aplicație `null` dădea excepție și retry). Acum validatorul oprește, se publică KO + error.
 6. **Endpoint**: întorcea un singur rând sau `null`; acum listă.
@@ -87,22 +88,42 @@ Ce arată diagrama pentru cki:
 2. Textele de pe topicul de error sunt cele din cloud: `CKI Returned error <cod>:<mesaj>`, `error when executing external soap call singleBkrRequest() <mesaj>`, `Parameters for CKI request not provided in the application request for business key <bk> and flowId <flow>` (legacy: „CKI Parameters not received").
 3. Cache: legacy căuta după câmpurile persoanei și `request.validity`; cloud după hash, valabilitatea e în `CachingService` din common (nevăzut).
 
-## Flow-ul Arval în codul nou
+## Flow-ul Arval: ce așteaptă Arval (proiectul `arvalnl`, `ArvalApplicationStatusListener`, văzut 08.12)
 
-- `consumeGranting`: după `publish(...)`, dacă `ctx.isArvalNlFlow()` și nu sunt erori, `publishArvalStatus` pe `kafka.producers[2]` cu `scope=bkr_cki_data`. Mesajul conține `STATUS=OK` + `scope`, **nu aplicația** (așa era și în cloud, deși diagrama spune „passing updated inputForm as Application").
-- `consumeArval` (`kafka.consumers[1]`): validare, salvarea aplicației, apoi `publishArval`: la OK `STATUS=OK` + `scope=application_data` pe topicul Arval; la KO `STATUS=KO` pe topicul Arval și erorile pe topicul de error, ca mesaje Arval.
+Transcris în `reference/cloud/arvalnl/`. Pe `ARVAL_APPLICATION_STATUS` Arval citește doar `scope` și, după caz, `data`; **nu citește `STATUS`**, iar un mesaj fără `scope` e ignorat.
 
-Întrebări rămase pentru Arval:
-1. Pe flow Arval cu KO la verificarea CKI nu pleacă nimic pe topicul Arval (ca în cloud). E corect?
-2. Diagrama spune că mesajul de pe `ARVAL_APPLICATION_STATUS` duce aplicația actualizată; codul din cloud nu o trimite. Cine are dreptate?
-3. `consumeArval` nu verifică `sender == arvl` (nici în cloud).
+| `scope` | Ce face Arval | Ce trebuie să conțină mesajul |
+|---|---|---|
+| `application_data` | pornește flow-ul Camunda pentru businessKey + flowId | doar businessKey, flowId, scope |
+| `bkr_cki_data` | `persistBkrCkiData(businessKey, flowId, List<CheckCkiPersonDto>)` | proprietatea **`data`** = JSON cu o listă de `CheckCkiPersonDto` |
+| `sed_data` | `persistSedData(..., List<CheckSedExpertiseDto>)` | proprietatea **`data`** = JSON cu o listă de `CheckSedExpertiseDto` |
+
+Eșecurile ajung la Arval prin Camunda (`CamundaResponseListener`, topicul de decizie), nu prin acest topic. `sender == arvl` înseamnă `flowId.startsWith(sender.prefix)`, la fel ca `ctx.isArvalNlFlow()`.
+
+### Ce rezultă
+
+1. **Diagrama e imprecisă**: pe `ARVAL_APPLICATION_STATUS` nu pleacă aplicația, ci rândurile CKI (cerere + răspuns) ca listă, în `data`.
+2. **Cloud cki nu trimite `data`** (doar `STATUS=OK` + `scope`), deci la Arval `bkrCkiData` e `null`. La fel sed pentru `sed_data`. **Trebuie adăugat**; în codul nou încă lipsește (vezi mai jos ce poze trebuie).
+3. **La KO nu se trimite nimic pe topicul Arval** pe fluxul granting: e corect așa (Arval nu citește `STATUS`; un mesaj cu `bkr_cki_data` fără `data` l-ar strica).
+4. Pe `consumeArval`, la KO pleacă `STATUS=KO` fără `scope`: Arval îl ignoră, deci flow-ul Camunda nu pornește. Corect.
+
+### Starea codului nou
+
+- `consumeGranting`: după `publish(...)`, dacă `ctx.isArvalNlFlow()` și nu sunt erori, `publishArvalStatus` cu `scope=bkr_cki_data`. **TODO: proprietatea `data`.**
+- `consumeArval`: validare, salvarea aplicației, `publishArval` cu `scope=application_data` la OK.
+- `CkiFetcher` + `ProxyDtoBuilderConfig`: probabil exact sursa listei de `CheckCkiPersonDto`; **nu le șterge** până nu se lămurește `data`.
 
 ## Ce mai lipsește (poze)
 
-Cloud:
-1. Testele existente (`src/test`): lista și clasele pentru `ProxyConsumer`, `MappingService`, `SoapClient`, `CkiNullOrEmptyCheckService`, controller.
-2. `SoapClient` și `MappingService` cu importurile desfăcute (pachetul WSDL, `CkiParameters`, `StringUtil`, constantele `VOF` / `EENMANSZAAK` / `CV`, `COMPANY_PERSON` / `CO_HOLDER`).
+Pentru `data` (blocant pentru flow-ul Arval):
+1. `arvalnl`: importul lui `CheckCkiPersonDto` din `ArvalApplicationStatusListener` (din ce pachet / jar vine), `JsonUtil.deserialize`, `ApplicationManagementService.persistBkrCkiData`.
+2. `common-api`: clasa `CheckCkiPersonDto` (câmpurile) și `ProxyDtoBuilder.buildCheckCkiPersonDto`.
+3. cki cloud: `internalfetcher/CkiFetcher`.
+4. sed cloud: unde (dacă) pune `data` pentru `sed_data`.
+
+Restul, pentru cki:
+1. Testele existente (`src/test`): lista și clasele.
+2. `SoapClient` și `MappingService` cu importurile desfăcute.
 3. `dto/CheckCkiRequestAndResponseDto` și `entity/CheckCkiRequestAndResponseEntity`.
 4. `application.yml`: `kafka.consumers`, `kafka.producers` (3 topicuri), `proxy-name`.
-5. `KafkaConfig` și `RestClientConfig`; usages pentru `CkiFetcher`; ce e în pachetul `test` de sub `main`.
-6. Dacă `SingleBkrRequest` (generat din WSDL) are `hashCode()` / `equals()`.
+5. `KafkaConfig`, `RestClientConfig`; ce e în pachetul `test` de sub `main`.

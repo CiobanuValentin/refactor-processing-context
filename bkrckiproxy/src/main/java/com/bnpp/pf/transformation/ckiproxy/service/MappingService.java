@@ -37,8 +37,9 @@ import java.util.Optional;
  * Regulile de eligibilitate si construirea cererii sunt cele din legacy, neschimbate (identice si in cloud).
  * Diferente fata de cloud:
  *  - ProxyContext in loc de ProcessingContext / CollectError / index / errorMessage;
- *  - cheia de cache este hash-ul JSON-ului cererii, iar un rand din cache se foloseste doar daca cererea e identica
- *    (ca in vis / rvdr / eva). Cloud folosea ckiRequest.hashCode() pe obiectul generat din WSDL, fara comparatie;
+ *  - cheia de cache ramane ckiRequest.hashCode() (SingleBkrRequest are hashCode generat pe continut, deci randurile
+ *    deja existente in cache raman valabile), dar un rand se foloseste doar daca cererea salvata e identica;
+ *    cloud nu compara cererea, deci doua cereri diferite cu acelasi hash primeau acelasi raspuns;
  *  - pe fiecare rand se salveaza erorile acelui client (ca in legacy), nu toate erorile adunate in context pana atunci;
  *  - fetchCheckCkiRequestsAndResponses intoarce toate randurile (inainte: doar ultimul, sau null).
  * Cererea si raspunsul SOAP se logheaza la debug (inainte: la info): contin date personale.
@@ -87,7 +88,9 @@ public class MappingService {
         SingleBkrRequest ckiRequest = createSingleBrokerRequest(customer, parameters);
         String ckiRequestJson = gson.toJson(ckiRequest);
 
-        Optional<GeneralProxyObsCacheDto> cached = findInCache(ckiRequestJson, ctx.getProducer());
+        int ckiRequestHashCode = ckiRequest.hashCode();
+
+        Optional<GeneralProxyObsCacheDto> cached = findInCache(ckiRequestHashCode, ckiRequestJson, ctx.getProducer());
         if (cached.isPresent()) {
             log.info("Found response in cache for Customer {} and for business key {}. No need to call SingleBkr ", customer.getFirstName(), ctx.getBusinessKey());
             createAndSaveCki(ctx, ckiRequestJson, cached.get().getResponseText(), List.of());
@@ -103,7 +106,7 @@ public class MappingService {
 
         List<Error> errors = errorsOf(singleBkrResponse);
         if (errors.isEmpty()) {
-            cachingService.saveProxyCache(ctx.getProducer(), ckiRequestJson.hashCode(), ckiRequestJson, singleBkrResponseJson);
+            cachingService.saveProxyCache(ctx.getProducer(), ckiRequestHashCode, ckiRequestJson, singleBkrResponseJson);
         } else {
             log.info("we have errors in response from the external service, so we will not save in the cache");
         }
@@ -111,12 +114,11 @@ public class MappingService {
         createAndSaveCki(ctx, ckiRequestJson, singleBkrResponseJson, errors);
     }
 
-    private Optional<GeneralProxyObsCacheDto> findInCache(String requestJson, String producer) {
-        Optional<GeneralProxyObsCacheDto> hit = cachingService.searchInCache(requestJson.hashCode())
+    private Optional<GeneralProxyObsCacheDto> findInCache(int requestHashCode, String requestJson, String producer) {
+        Optional<GeneralProxyObsCacheDto> hit = cachingService.searchInCache(requestHashCode)
                 .filter(cached -> requestJson.equals(cached.getRequestText()));
 
-        hit.ifPresent(cached ->
-                cachingService.updateModifiedDateAndModifiedBy(producer, cached.getRequestHash()));
+        hit.ifPresent(cached -> cachingService.updateModifiedDateAndModifiedBy(producer, requestHashCode));
 
         return hit;
     }
