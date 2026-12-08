@@ -86,3 +86,28 @@ public class ArvalApplicationStatusListener {
 //  - command "error": logheaza erorile (trateaza doar Error_message_1 care incepe cu "timeout", cod 408);
 //  - altfel: sendDecisionService.sendDecision(businessKey, flowId).
 // Deci esecurile din flow ajung la Arval prin Camunda, nu prin ARVAL_APPLICATION_STATUS.
+
+// ---- Adaugat din pozele din 08.12 (seara) ----
+// Importuri: com.bnpp.pf.be.acgroup.arvalnl.common.applicationbuilder.dto.{CheckCkiPersonDto, CheckSedExpertiseDto}
+// (dintr-un jar), com.bnpp.pf.be.acgroup.arvalnl.util.JsonUtil, com.fasterxml.jackson.core.type.TypeReference.
+//
+// CheckCkiPersonDto (Arval): @Getter @Setter @ToString(callSuper = true)
+//   public class CheckCkiPersonDto extends RequestAndResponseBase {
+//       private SingleBkrRequest request;      // urn.bkr.wsdl.cki
+//       private SingleBkrResponse response;
+//   }
+// Aceeasi forma ca com.bnp.pf.transformation.commons.api.applicationbuilder.dto.CheckCkiPersonDto din common-api
+// (acolo are in plus @Builder, @NoArgsConstructor, @AllArgsConstructor).
+//
+// JsonUtil (Arval): Jackson
+//   JsonMapper.builder()
+//       .defaultPropertyInclusion(JsonInclude.Value.construct(NON_NULL, NON_NULL))
+//       .addModule(new JavaTimeModule())
+//       .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
+//       .configure(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS, false)
+//       .build();
+//   deserialize(json, typeReference): readValue; la JsonProcessingException -> ApplicationStepParseException.
+//
+// ApplicationManagementService.persistBkrCkiData(businessKey, flowId, list): cauta aplicatia; daca pasul CODE70
+// exista deja, sare ("Skipping processing"); altfel createApplicationStep(CODE70, applicationEntity, list).
+// persistSedData: la fel, cu CODE90.

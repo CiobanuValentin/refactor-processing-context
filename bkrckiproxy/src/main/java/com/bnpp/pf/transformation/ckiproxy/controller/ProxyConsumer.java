@@ -12,6 +12,7 @@ import com.bnp.pf.transformation.commons.api.generalproxyobs.service.ProxyResult
 // TODO: pachetul lui ArvalOrchestrationMessage este presupus - pastreaza importul din clasa actuala.
 import com.bnp.pf.transformation.orchestrator.avro.ArvalOrchestrationMessage;
 import com.bnp.pf.transformation.orchestrator.avro.OrchestrationMessage;
+import com.bnpp.pf.transformation.ckiproxy.internalfetcher.CkiFetcher;
 import com.bnpp.pf.transformation.ckiproxy.service.IntegrityCheckService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,8 +27,9 @@ import java.util.Map;
 /**
  * Doua fluxuri, ca in cloud:
  *  - consumeGranting (CUSTOMER_IDENTIFICATION_CKI): verificarea CKI, aceeasi pentru orice flow, ca in legacy. Daca
- *    flow-ul este Arval NL (flowId incepe cu "arvl"), se publica in plus statusul pe topicul Arval, cu scope
- *    bkr_cki_data.
+ *    flow-ul este Arval NL (flowId incepe cu "arvl") si verificarea a reusit, se publica in plus pe topicul Arval
+ *    scope bkr_cki_data si "data" = lista de CheckCkiPersonDto ca JSON (asa citeste ArvalApplicationStatusListener
+ *    din arvalnl).
  *  - consumeArval (ARVAL_APPLICATION): doar salveaza aplicatia primita si raspunde pe topicul Arval, cu scope
  *    application_data.
  * Statusul si semnalele de error se construiesc la publicare (ProxyResultPublisher).
@@ -38,9 +40,11 @@ import java.util.Map;
 public class ProxyConsumer {
     private static final String BKR_CKI_DATA_SCOPE = "bkr_cki_data";
     private static final String APPLICATION_DATA_SCOPE = "application_data";
+    private static final String DATA_KEY = "data";
 
     private final ProxyContextValidator proxyContextValidator;
     private final IntegrityCheckService integrityCheckService;
+    private final CkiFetcher ckiFetcher;
     private final ApplicationService applicationService;
     private final ProxyResultPublisher proxyResultPublisher;
 
@@ -65,9 +69,14 @@ public class ProxyConsumer {
         log.debug("Received orchestration message {} ", orchestrationMessage);
 
         ProxyContext ctx = ProxyContext.of(orchestrationMessage, correlation, proxyName);
+        String arvalCkiData = null;
         try {
             if (proxyContextValidator.validate(ctx)) {
                 integrityCheckService.loanCheckProcess(ctx);
+                if (ctx.isArvalNlFlow() && !ctx.hasErrors()) {
+                    // In try: daca datele pentru Arval nu pot fi construite, flow-ul iese KO, nu OK fara date la Arval.
+                    arvalCkiData = ckiFetcher.getCkiDataJson(ctx.getBusinessKey(), ctx.getFlowId());
+                }
                 applicationService.updateApplicationStatus(ctx.getBusinessKey(), ctx.hasErrors() ? KO : OK);
             }
         } catch (RuntimeException e) {
@@ -77,17 +86,17 @@ public class ProxyConsumer {
         }
         // In afara try-ului: daca publicarea insasi esueaza, exceptia iese catre containerul Kafka.
         proxyResultPublisher.publish(ctx, grantingStatusTopic, errorTopic, version);
-        publishArvalStatus(ctx);
+        publishArvalCkiData(ctx, arvalCkiData);
     }
 
     /**
-     * Ca in codul actual, Arval primeste status doar cand verificarea a reusit; mesajul contine STATUS=OK si scope,
-     * nu aplicatia (asa era si inainte).
-     * TODO: de confirmat cu echipa Arval daca trebuie sa primeasca si status KO; acum nu afla de esec.
+     * Arval citeste doar scope si data (nu STATUS) si afla de esecuri prin Camunda, deci la KO nu se trimite nimic
+     * aici: un mesaj bkr_cki_data fara data ar da eroare de deserializare la Arval.
      */
-    private void publishArvalStatus(ProxyContext ctx) {
-        if (ctx.isArvalNlFlow() && !ctx.hasErrors()) {
-            proxyResultPublisher.publishArvalStatus(ctx, arvalStatusTopic, version, Map.of(SCOPE_KEY, BKR_CKI_DATA_SCOPE));
+    private void publishArvalCkiData(ProxyContext ctx, String arvalCkiData) {
+        if (ctx.isArvalNlFlow() && !ctx.hasErrors() && arvalCkiData != null) {
+            proxyResultPublisher.publishArvalStatus(ctx, arvalStatusTopic, version,
+                    Map.of(SCOPE_KEY, BKR_CKI_DATA_SCOPE, DATA_KEY, arvalCkiData));
         }
     }
 
@@ -106,8 +115,8 @@ public class ProxyConsumer {
             log.error("Unexpected error - correlation {}, flow id {}", correlation, ctx.getFlowId(), e);
             ctx.addUnexpectedError(e);
         }
-        // Proprietatile de rezultat pleaca doar pe status OK; la KO pleaca STATUS=KO pe topicul Arval si erorile pe
-        // topicul de error, ca mesaje Arval (ca inainte).
+        // scope pleaca doar pe status OK; la KO pleaca STATUS=KO fara scope (Arval il ignora, deci nu porneste flow-ul
+        // Camunda) si erorile pe topicul de error, ca mesaje Arval (ca inainte).
         ctx.putResultProperty(SCOPE_KEY, APPLICATION_DATA_SCOPE);
         proxyResultPublisher.publishArval(ctx, arvalStatusTopic, errorTopic, version);
     }

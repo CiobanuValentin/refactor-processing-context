@@ -55,10 +55,10 @@ Ce arată diagrama pentru cki:
 | Fișier | Ce se face |
 |---|---|
 | `builder/ApplicationBuilderPG` | **șters**: cki nu e agregator |
-| `internalfetcher/CkiFetcher` | **de păstrat deocamdată**: probabil sursa listei pentru `data` către Arval |
+| `internalfetcher/CkiFetcher` | **înlocuit**: listă de `CheckCkiPersonDto` + JSON pentru Arval |
 | `config/proxy/*MapperConfig` (7 clase) | **șterse** |
 | `config/PartialDataFetcherConfig` | **șters** |
-| `config/ProxyDtoBuilderConfig` | **de păstrat deocamdată** (vezi `CkiFetcher`) |
+| `config/ProxyDtoBuilderConfig` | neschimbat (îl folosește `CkiFetcher`) |
 | `config/RestClientConfig` | **șters** dacă îl folosea doar fetcher-ul (de verificat) |
 | `config/CollectErrorConfig`, `GeneralNullOrEmptyCheckServiceConfig` | **șterse** |
 | `config/KafkaConfig` | **înlocuit** sau șters, ca la celelalte proxy-uri; nu mai există `ProcessingFailedException` / `ArvalProcessingFailedException` |
@@ -103,27 +103,26 @@ Eșecurile ajung la Arval prin Camunda (`CamundaResponseListener`, topicul de de
 ### Ce rezultă
 
 1. **Diagrama e imprecisă**: pe `ARVAL_APPLICATION_STATUS` nu pleacă aplicația, ci rândurile CKI (cerere + răspuns) ca listă, în `data`.
-2. **Cloud cki nu trimite `data`** (doar `STATUS=OK` + `scope`), deci la Arval `bkrCkiData` e `null`. La fel sed pentru `sed_data`. **Trebuie adăugat**; în codul nou încă lipsește (vezi mai jos ce poze trebuie).
+2. **Cloud cki nu trimite `data`** (doar `STATUS=OK` + `scope`), deci la Arval `bkrCkiData` e `null`. La fel sed pentru `sed_data`. Adăugat în codul nou pentru cki (08.12).
 3. **La KO nu se trimite nimic pe topicul Arval** pe fluxul granting: e corect așa (Arval nu citește `STATUS`; un mesaj cu `bkr_cki_data` fără `data` l-ar strica).
 4. Pe `consumeArval`, la KO pleacă `STATUS=KO` fără `scope`: Arval îl ignoră, deci flow-ul Camunda nu pornește. Corect.
 
 ### Starea codului nou
 
-- `consumeGranting`: după `publish(...)`, dacă `ctx.isArvalNlFlow()` și nu sunt erori, `publishArvalStatus` cu `scope=bkr_cki_data`. **TODO: proprietatea `data`.**
+- `consumeGranting`: pe flow Arval fără erori, după `publish(...)`, pleacă pe `kafka.producers[2]` `STATUS=OK`, `scope=bkr_cki_data` și **`data`** = JSON cu lista de `CheckCkiPersonDto` (toate rândurile pentru businessKey + flowId; listă goală dacă niciun client nu a fost verificat).
+- Lista vine din `CkiFetcher.getCkiData` (acum listă): rândurile din DB trecute prin `ProxyDtoBuilder.buildCheckCkiPersonDto`. `ProxyDtoBuilderConfig` **rămâne**.
+- JSON-ul se scrie cu Jackson, configurat ca `JsonUtil` din arvalnl. Nu cu Gson: la clasele generate din WSDL, Gson folosește numele câmpurilor, Jackson numele din getteri, și pot diferi.
+- Dacă lista nu poate fi construită sau serializată, flow-ul iese KO + error (nu OK fără date la Arval).
 - `consumeArval`: validare, salvarea aplicației, `publishArval` cu `scope=application_data` la OK.
-- `CkiFetcher` + `ProxyDtoBuilderConfig`: probabil exact sursa listei de `CheckCkiPersonDto`; **nu le șterge** până nu se lămurește `data`.
+
+**Netestat cap la cap**: de verificat pe un mediu că Arval deserializează `data` (în special `SingleBkrResponse` cu scoruri și credite) și că dimensiunea mesajului e acceptată de Kafka.
+
+**sed**: aceeași lipsă (`scope=sed_data` fără `data` = listă de `CheckSedExpertiseDto`); nici cloud (branch `arval-process-context`), nici codul din `sedproxy/` de aici nu o trimit. De făcut la migrarea sed.
 
 ## Ce mai lipsește (poze)
 
-Pentru `data` (blocant pentru flow-ul Arval):
-1. `arvalnl`: importul lui `CheckCkiPersonDto` din `ArvalApplicationStatusListener` (din ce pachet / jar vine), `JsonUtil.deserialize`, `ApplicationManagementService.persistBkrCkiData`.
-2. `common-api`: clasa `CheckCkiPersonDto` (câmpurile) și `ProxyDtoBuilder.buildCheckCkiPersonDto`.
-3. cki cloud: `internalfetcher/CkiFetcher`.
-4. sed cloud: unde (dacă) pune `data` pentru `sed_data`.
-
-Restul, pentru cki:
 1. Testele existente (`src/test`): lista și clasele.
 2. `SoapClient` și `MappingService` cu importurile desfăcute.
 3. `dto/CheckCkiRequestAndResponseDto` și `entity/CheckCkiRequestAndResponseEntity`.
 4. `application.yml`: `kafka.consumers`, `kafka.producers` (3 topicuri), `proxy-name`.
-5. `KafkaConfig`, `RestClientConfig`; ce e în pachetul `test` de sub `main`.
+5. `RestClientConfig` (dacă mai e folosit după ce dispare `PartialDataFetcher`).
