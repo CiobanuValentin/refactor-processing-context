@@ -1,6 +1,6 @@
 # bkrckiproxy pe common-api nou
 
-**Stare (07.12): clasele din `main` sunt scrise, testele nu.** Nimic compilat. Legacy e în `reference/legacy/bkrckiproxy/`, cloud (branch `arval`) în `reference/cloud/bkrckiproxy/`.
+**Stare (09.12): clasele din `main` și testele sunt scrise; importurile sunt cele reale (poze 09.12).** Nimic compilat sau rulat aici. Legacy e în `reference/legacy/bkrckiproxy/`, cloud (branch `arval`) în `reference/cloud/bkrckiproxy/`.
 
 ## Ce are în plus față de celelalte proxy-uri
 
@@ -61,7 +61,7 @@ Ce arată diagrama pentru cki:
 | `config/ProxyDtoBuilderConfig` | neschimbat (îl folosește `CkiFetcher`) |
 | `config/RestClientConfig` | **șters** dacă îl folosea doar fetcher-ul (de verificat) |
 | `config/CollectErrorConfig`, `GeneralNullOrEmptyCheckServiceConfig` | **șterse** |
-| `config/KafkaConfig` | **înlocuit** sau șters, ca la celelalte proxy-uri; nu mai există `ProcessingFailedException` / `ArvalProcessingFailedException` |
+| `config/KafkaConfig` | **șters** (așa e deja în proiectul real, 09.12); vezi „Rămas deschis" |
 | `config/ProxyObsBeansConfig` | **nou** |
 | `config/ApplicationServiceConfig`, `CachingServiceConfig`, `MappingConfig`, `SoapClientConfig` | neschimbate (nevăzute) |
 | `kafka/KafkaPublisher` | **șters** (cel din common are și `arvalPublishToKafka`) |
@@ -71,7 +71,7 @@ Ce arată diagrama pentru cki:
 | `service/CkiNullOrEmptyCheckService` | **șters**, înlocuit de `service/IntegrityCheckService` (nou) |
 | `service/MappingService` | **înlocuit** |
 | `repository/CheckCkiRequestAndResponseRepository` | **înlocuit**: `findAllBy...OrderByCreationDesc` |
-| `dto/`, `entity/` | neschimbate (nevăzute) |
+| `dto/`, `entity/` | neschimbate (transcrise în `reference/cloud/bkrckiproxy/`) |
 
 ## Probleme găsite în cloud și cum sunt tratate
 
@@ -119,10 +119,26 @@ Eșecurile ajung la Arval prin Camunda (`CamundaResponseListener`, topicul de de
 
 **sed**: aceeași lipsă (`scope=sed_data` fără `data` = listă de `CheckSedExpertiseDto`); nici cloud (branch `arval-process-context`), nici codul din `sedproxy/` de aici nu o trimit. De făcut la migrarea sed.
 
-## Ce mai lipsește (poze)
+## Teste (`src/test/java/com/bnpp/pf/transformation/ckiproxy/`)
 
-1. Testele existente (`src/test`): lista și clasele.
-2. `SoapClient` și `MappingService` cu importurile desfăcute.
-3. `dto/CheckCkiRequestAndResponseDto` și `entity/CheckCkiRequestAndResponseEntity`.
-4. `application.yml`: `kafka.consumers`, `kafka.producers` (3 topicuri), `proxy-name`.
-5. `RestClientConfig` (dacă mai e folosit după ce dispare `PartialDataFetcher`).
+Scrise după modelul din scal. Testele vechi nu au fost văzute: cele pentru clasele șterse (`ApplicationBuilderPG`, `CkiNullOrEmptyCheckService`, `kafka/KafkaPublisher`, configurările de mapper, `CollectErrorConfig`, `KafkaConfig`) se șterg, restul se înlocuiesc cu acestea.
+
+| Test | Ce acoperă |
+|---|---|
+| `builder/ContextBuilder` | mesaj granting, mesaj Arval, context cu aplicație; `ARVAL_FLOW_ID = "arvl-FLOW-1"` |
+| `controller/ProxyConsumerTest` | `consumeGranting`: OK, KO, validări, excepții, publicare eșuată; flow Arval: `scope=bkr_cki_data` + `data` doar la OK. `consumeArval`: salvare, `scope=application_data`, KO, excepții |
+| `controller/BkrCkiControllerTest` | `/checkCki` cu listă |
+| `client/SoapClientTest` | fără erori, erori business, SOAP fault `502`, excepție `555` |
+| `service/IntegrityCheckServiceTest` | ambele fluxuri; loan lipsă, fără clienți și companii, salvare eșuată |
+| `service/MappingServiceTest` | eligibilitate, parametri lipsă, cererea SOAP, cache (salvare, folosire, cerere diferită), erori pe rândul clientului, zip / număr, listă |
+| `internalfetcher/CkiFetcherTest` | lista de `CheckCkiPersonDto` și JSON-ul pentru Arval |
+| `config/ProxyObsBeansConfigTest` | bean-urile din common |
+
+Presupuneri în teste, de corectat din IDE dacă nu compilează: setteri Lombok pe `Customer`, `CkiParameters`, `Loan`, `Organisation` (`setLegalStructure(String)`); `CKIPort.singleBkrRequest` cu `Holder`-ele pe pozițiile 8 și 9; `Address` e mock, ca testul să nu depindă de tipul lui `getHouseNumber`.
+
+## Rămas deschis
+
+1. **Retry Kafka fără `KafkaConfig`**: fără un error handler propriu, Spring folosește `DefaultErrorHandler` implicit (9 reîncercări, fără pauză), dacă `kafkaListenerContainerFactory` din `kafkaautoconfigure` nu pune altul. Excepțiile din procesare sunt prinse în consumer, deci contează doar o publicare eșuată. De văzut clasa factory-ului sau de testat pe un mediu.
+2. **Arval cap la cap**: deserializarea lui `data` și dimensiunea mesajului.
+3. **`application*.yml`**: secțiunile cu URL-urile celorlalte proxy-uri și `RestClientConfig` nu mai sunt folosite (vezi `reference/cloud/bkrckiproxy/application-local.md`).
+4. **sed**: `data` pentru `sed_data`, la migrarea sed.

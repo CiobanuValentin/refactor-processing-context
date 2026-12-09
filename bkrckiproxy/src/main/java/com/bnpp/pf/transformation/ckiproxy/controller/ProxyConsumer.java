@@ -9,7 +9,6 @@ import com.bnp.pf.transformation.commons.api.generalproxyobs.dto.ProxyContext;
 import com.bnp.pf.transformation.commons.api.generalproxyobs.service.ApplicationService;
 import com.bnp.pf.transformation.commons.api.generalproxyobs.service.ProxyContextValidator;
 import com.bnp.pf.transformation.commons.api.generalproxyobs.service.ProxyResultPublisher;
-// TODO: pachetul lui ArvalOrchestrationMessage este presupus - pastreaza importul din clasa actuala.
 import com.bnp.pf.transformation.orchestrator.avro.ArvalOrchestrationMessage;
 import com.bnp.pf.transformation.orchestrator.avro.OrchestrationMessage;
 import com.bnpp.pf.transformation.ckiproxy.internalfetcher.CkiFetcher;

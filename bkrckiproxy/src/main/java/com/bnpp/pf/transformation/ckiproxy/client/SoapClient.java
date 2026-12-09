@@ -8,10 +8,12 @@ import jakarta.xml.ws.soap.SOAPFaultException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-
-// TODO: importurile pentru clasele generate din WSDL (CKIPort, SingleBkrRequest, SingleBkrResponse,
-// SingleBkrResponseResult, ErrorType, ErrorsType) si pentru Holder / SOAPFaultException (jakarta / javax) lipsesc
-// sau sunt presupuse - pastreaza-le pe cele din clasa actuala.
+import urn.bkr.wsdl.bkr.ErrorType;
+import urn.bkr.wsdl.bkr.ErrorsType;
+import urn.bkr.wsdl.cki.CKIPort;
+import urn.bkr.wsdl.cki.SingleBkrRequest;
+import urn.bkr.wsdl.cki.SingleBkrResponse;
+import urn.bkr.wsdl.cki.SingleBkrResponseResult;
 
 /**
  * Apelul SOAP catre CKI, neschimbat. Erorile se inregistreaza in context cu acelasi text care ajungea pana acum pe

@@ -1,5 +1,11 @@
 package com.bnpp.pf.transformation.ckiproxy.service;
 
+import static com.bnp.pf.transformation.commons.api.message.input.ApplicantType.COMPANY_PERSON;
+import static com.bnp.pf.transformation.commons.api.message.input.ApplicantType.CO_HOLDER;
+import static com.bnp.pf.transformation.commons.api.message.input.LegalStructureType.CV;
+import static com.bnp.pf.transformation.commons.api.message.input.LegalStructureType.EENMANSZAAK;
+import static com.bnp.pf.transformation.commons.api.message.input.LegalStructureType.VOF;
+
 import com.bnp.pf.transformation.commons.api.error.Error;
 import com.bnp.pf.transformation.commons.api.error.ErrorHandler;
 import com.bnp.pf.transformation.commons.api.generalproxyobs.builder.gson.GsonInstance;
@@ -7,9 +13,12 @@ import com.bnp.pf.transformation.commons.api.generalproxyobs.dto.GeneralProxyObs
 import com.bnp.pf.transformation.commons.api.generalproxyobs.dto.GeneralProxyObsDto;
 import com.bnp.pf.transformation.commons.api.generalproxyobs.dto.ProxyContext;
 import com.bnp.pf.transformation.commons.api.generalproxyobs.service.CachingService;
+import com.bnp.pf.transformation.commons.api.message.input.Address;
 import com.bnp.pf.transformation.commons.api.message.input.Application;
+import com.bnp.pf.transformation.commons.api.message.input.CkiParameters;
 import com.bnp.pf.transformation.commons.api.message.input.Customer;
 import com.bnp.pf.transformation.commons.api.message.input.Loan;
+import com.bnp.pf.transformation.commons.api.utils.StringUtil;
 import com.bnpp.pf.transformation.ckiproxy.client.SoapClient;
 import com.bnpp.pf.transformation.ckiproxy.dto.CheckCkiRequestAndResponseDto;
 import com.bnpp.pf.transformation.ckiproxy.entity.CheckCkiRequestAndResponseEntity;
@@ -20,18 +29,20 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Service;
+import urn.bkr.wsdl.bkr.CallRequestDataType;
+import urn.bkr.wsdl.bkr.DateType;
+import urn.bkr.wsdl.bkr.HouseNumberType;
+import urn.bkr.wsdl.bkr.ZipCodeType;
+import urn.bkr.wsdl.cki.BaseAddressType;
+import urn.bkr.wsdl.cki.SingleBkrRequest;
+import urn.bkr.wsdl.cki.SingleBkrResponse;
+import urn.bkr.wsdl.cki.SinglePersonRequestData;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-
-// TODO: lipsesc importurile care nu se vedeau in poze - pastreaza-le pe cele din clasa actuala:
-//  - CkiParameters, Address, StringUtil;
-//  - constantele COMPANY_PERSON, CO_HOLDER (ApplicantType) si VOF, EENMANSZAAK, CV;
-//  - clasele WSDL: SingleBkrRequest, SingleBkrResponse, CallRequestDataType, SinglePersonRequestData, DateType,
-//    BaseAddressType, ZipCodeType, HouseNumberType.
 
 /**
  * Regulile de eligibilitate si construirea cererii sunt cele din legacy, neschimbate (identice si in cloud).
