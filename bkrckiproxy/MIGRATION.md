@@ -69,6 +69,7 @@ Ce arată diagrama pentru cki:
 | `controller/BkrCkiController` | **înlocuit**: `/checkCki` întoarce `List<GeneralProxyObsDto>` |
 | `client/SoapClient` | **înlocuit**: fără `CollectError`, `index`, `errorMessage` |
 | `service/CkiNullOrEmptyCheckService` | **șters**, înlocuit de `service/IntegrityCheckService` (nou) |
+| `service/ArvalApplicationLoader` | **nou** (10.12): aplicația din DB pe flow Arval |
 | `service/MappingService` | **înlocuit** |
 | `repository/CheckCkiRequestAndResponseRepository` | **înlocuit**: `findAllBy...OrderByCreationDesc` |
 | `dto/`, `entity/` | neschimbate (transcrise în `reference/cloud/bkrckiproxy/`) |
@@ -119,6 +120,23 @@ Eșecurile ajung la Arval prin Camunda (`CamundaResponseListener`, topicul de de
 
 **sed**: aceeași lipsă (`scope=sed_data` fără `data` = listă de `CheckSedExpertiseDto`); nici cloud (branch `arval-process-context`), nici codul din `sedproxy/` de aici nu o trimit. De făcut la migrarea sed.
 
+## Aplicația pe `consumeGranting` la flow Arval (Valentin, 10.12)
+
+`consumeGranting` merge în două moduri:
+
+- **fără Arval**: aplicația vine pe `OrchestrationMessage` (proprietatea `application`), ca până acum;
+- **cu Arval** (`flowId` începe cu `arvl`): flow-ul e pornit de Camunda, mesajul nu are aplicația; se folosește cea salvată în DB de `consumeArval`.
+
+Rezolvat **doar în cki, fără schimbări în common-api**: `service/ArvalApplicationLoader` (nou), chemat în `consumeGranting` înainte de `ProxyContext.of`. Pe flow Arval citește `APPLICATION_REQUEST` după `signal.businessKey` (`ApplicationRequestRepository.findByBusinessKey`) și pune `applicationJson` pe mesaj, în proprietatea `application`. De acolo fluxul e cel comun: validatorul parsează aplicația, `IntegrityCheckService` face verificarea.
+
+- Dacă există un rând salvat, pe flow Arval câștigă el, chiar dacă mesajul are și o aplicație.
+- Dacă nu există rând (sau citirea eșuează, sau lipsește `businessKey`): mesajul rămâne neatins; fără aplicație pe mesaj, validatorul răspunde KO `400` „application not found". Cauza e doar în log.
+- Loader-ul nu aruncă excepții (e chemat înainte de `try`).
+
+**Presupunere de confirmat**: pe flow Arval, Camunda completează `Signal.businessKey` pe mesajul de pe `CUSTOMER_IDENTIFICATION_CKI`. Se vede în logul de debug „Received orchestration message".
+
+**De știut**: `saveApplicationRequest` nu rescrie JSON-ul dacă există deja un rând pentru business key (doar `modifiedDate`). Dacă Arval retrimite pe `ARVAL_APPLICATION` o aplicație modificată cu același business key, verificarea CKI folosește tot prima variantă. Tabela e cheiată doar pe business key, nu și pe flowId.
+
 ## Teste (`src/test/java/com/bnpp/pf/transformation/ckiproxy/`)
 
 Scrise după modelul din scal. Testele vechi nu au fost văzute: cele pentru clasele șterse (`ApplicationBuilderPG`, `CkiNullOrEmptyCheckService`, `kafka/KafkaPublisher`, configurările de mapper, `CollectErrorConfig`, `KafkaConfig`) se șterg, restul se înlocuiesc cu acestea.
@@ -129,6 +147,7 @@ Scrise după modelul din scal. Testele vechi nu au fost văzute: cele pentru cla
 | `controller/ProxyConsumerTest` | `consumeGranting`: OK, KO, validări, excepții, publicare eșuată; flow Arval: `scope=bkr_cki_data` + `data` doar la OK. `consumeArval`: salvare, `scope=application_data`, KO, excepții |
 | `controller/BkrCkiControllerTest` | `/checkCki` cu listă |
 | `client/SoapClientTest` | fără erori, erori business, SOAP fault `502`, excepție `555` |
+| `service/ArvalApplicationLoaderTest` | aplicația salvată pusă pe mesaj pe flow Arval; mesaj neatins în rest |
 | `service/IntegrityCheckServiceTest` | ambele fluxuri; loan lipsă, fără clienți și companii, salvare eșuată |
 | `service/MappingServiceTest` | eligibilitate, parametri lipsă, cererea SOAP, cache (salvare, folosire, cerere diferită), erori pe rândul clientului, zip / număr, listă |
 | `internalfetcher/CkiFetcherTest` | lista de `CheckCkiPersonDto` și JSON-ul pentru Arval |

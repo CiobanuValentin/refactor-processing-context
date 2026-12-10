@@ -9,6 +9,7 @@ import com.bnp.pf.transformation.orchestrator.avro.ArvalOrchestrationMessage;
 import com.bnp.pf.transformation.orchestrator.avro.OrchestrationMessage;
 import com.bnpp.pf.transformation.ckiproxy.builder.ContextBuilder;
 import com.bnpp.pf.transformation.ckiproxy.internalfetcher.CkiFetcher;
+import com.bnpp.pf.transformation.ckiproxy.service.ArvalApplicationLoader;
 import com.bnpp.pf.transformation.ckiproxy.service.IntegrityCheckService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,6 +25,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import java.util.Map;
 
 import static com.bnp.pf.transformation.commons.api.generalproxyobs.util.ProxyObsConstant.APPLICATION;
+import static com.bnp.pf.transformation.commons.api.generalproxyobs.util.ProxyObsConstant.APPLICATION_WITH_BUSINESS_KEY_NOT_FOUND;
 import static com.bnp.pf.transformation.commons.api.generalproxyobs.util.ProxyObsConstant.CORRELATION_ID_NOT_PROVIDED;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -64,6 +66,8 @@ class ProxyConsumerTest {
 
     @Spy
     private ProxyContextValidator proxyContextValidator = new ProxyContextValidator();
+    @Mock
+    private ArvalApplicationLoader arvalApplicationLoader;
     @Mock
     private IntegrityCheckService integrityCheckService;
     @Mock
@@ -145,6 +149,32 @@ class ProxyConsumerTest {
         assertThat(ctx.getProxyName()).isEqualTo(PROXY_NAME);
         assertThat(ctx.getFlowId()).isEqualTo(FLOW_ID);
         assertThat(ctx.getBusinessKey()).isEqualTo(BUSINESS_KEY);
+    }
+
+    /** Aplicatia salvata (flow Arval) trebuie pusa pe mesaj inainte ca validatorul sa caute aplicatia. */
+    @Test
+    void consumeGranting_shouldLoadTheSavedArvalApplicationBeforeValidating() {
+        OrchestrationMessage message = message(BUSINESS_KEY, ARVAL_FLOW_ID);
+        when(ckiFetcher.getCkiDataJson(BUSINESS_KEY, ARVAL_FLOW_ID)).thenReturn(CKI_DATA_JSON);
+
+        proxyConsumer.consumeGranting(message, CORRELATION);
+
+        InOrder inOrder = inOrder(arvalApplicationLoader, proxyContextValidator);
+        inOrder.verify(arvalApplicationLoader).addSavedApplication(message);
+        inOrder.verify(proxyContextValidator).validate(any());
+    }
+
+    /** Camunda nu trimite aplicatia pe flow Arval; daca nici in baza nu exista, raspunsul e KO, fara procesare. */
+    @Test
+    void consumeGranting_whenArvalFlowAndNoApplicationAvailable_shouldPublishKoWithoutCallingCki() {
+        proxyConsumer.consumeGranting(ContextBuilder.message(ARVAL_FLOW_ID, Map.of()), CORRELATION);
+
+        ProxyContext ctx = published();
+        verifyNoInteractions(integrityCheckService, applicationService, ckiFetcher);
+        verifyNoCkiDataSentToArval();
+        assertThat(ctx.getErrors())
+                .extracting(Error::getCode, Error::getErrorMessage)
+                .containsExactly(tuple("400", APPLICATION_WITH_BUSINESS_KEY_NOT_FOUND));
     }
 
     @Test
@@ -334,6 +364,7 @@ class ProxyConsumerTest {
         proxyConsumer.consumeArval(arvalMessage(BUSINESS_KEY, ARVAL_FLOW_ID), CORRELATION);
 
         publishedArval();
+        verifyNoInteractions(arvalApplicationLoader);
         verify(integrityCheckService, never()).loanCheckProcess(any());
         verify(proxyResultPublisher, never()).publish(any(), any(), any(), any());
         verifyNoInteractions(ckiFetcher);

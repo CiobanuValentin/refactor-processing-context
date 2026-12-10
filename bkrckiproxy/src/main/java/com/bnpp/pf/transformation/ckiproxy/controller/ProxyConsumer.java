@@ -12,6 +12,7 @@ import com.bnp.pf.transformation.commons.api.generalproxyobs.service.ProxyResult
 import com.bnp.pf.transformation.orchestrator.avro.ArvalOrchestrationMessage;
 import com.bnp.pf.transformation.orchestrator.avro.OrchestrationMessage;
 import com.bnpp.pf.transformation.ckiproxy.internalfetcher.CkiFetcher;
+import com.bnpp.pf.transformation.ckiproxy.service.ArvalApplicationLoader;
 import com.bnpp.pf.transformation.ckiproxy.service.IntegrityCheckService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -25,10 +26,12 @@ import java.util.Map;
 
 /**
  * Doua fluxuri, ca in cloud:
- *  - consumeGranting (CUSTOMER_IDENTIFICATION_CKI): verificarea CKI, aceeasi pentru orice flow, ca in legacy. Daca
- *    flow-ul este Arval NL (flowId incepe cu "arvl") si verificarea a reusit, se publica in plus pe topicul Arval
- *    scope bkr_cki_data si "data" = lista de CheckCkiPersonDto ca JSON (asa citeste ArvalApplicationStatusListener
- *    din arvalnl).
+ *  - consumeGranting (CUSTOMER_IDENTIFICATION_CKI): verificarea CKI, aceeasi pentru orice flow, ca in legacy.
+ *    Difera doar de unde vine aplicatia: pe flow Arval NL (flowId incepe cu "arvl") Camunda trimite doar businessKey
+ *    si flowId, deci aplicatia este cea salvata de consumeArval (ArvalApplicationLoader o pune pe mesaj); pe
+ *    celelalte flow-uri vine pe mesaj. Daca flow-ul este Arval NL si verificarea a reusit, se publica in plus pe
+ *    topicul Arval scope bkr_cki_data si "data" = lista de CheckCkiPersonDto ca JSON (asa citeste
+ *    ArvalApplicationStatusListener din arvalnl).
  *  - consumeArval (ARVAL_APPLICATION): doar salveaza aplicatia primita si raspunde pe topicul Arval, cu scope
  *    application_data.
  * Statusul si semnalele de error se construiesc la publicare (ProxyResultPublisher).
@@ -41,6 +44,7 @@ public class ProxyConsumer {
     private static final String APPLICATION_DATA_SCOPE = "application_data";
     private static final String DATA_KEY = "data";
 
+    private final ArvalApplicationLoader arvalApplicationLoader;
     private final ProxyContextValidator proxyContextValidator;
     private final IntegrityCheckService integrityCheckService;
     private final CkiFetcher ckiFetcher;
@@ -66,6 +70,9 @@ public class ProxyConsumer {
     public void consumeGranting(@Payload OrchestrationMessage orchestrationMessage,
                                 @Header(name = CORRELATION_HEADER, required = false) String correlation) {
         log.debug("Received orchestration message {} ", orchestrationMessage);
+
+        // Flow Arval NL: aplicatia nu vine pe mesaj, se ia cea salvata de consumeArval. Nu arunca exceptii.
+        arvalApplicationLoader.addSavedApplication(orchestrationMessage);
 
         ProxyContext ctx = ProxyContext.of(orchestrationMessage, correlation, proxyName);
         String arvalCkiData = null;
