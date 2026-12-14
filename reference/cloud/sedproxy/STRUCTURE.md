@@ -1,0 +1,46 @@
+# Cloud sedproxy (branch `arval-process-context`): structură (poze din 14.12)
+
+Pachet: `com.bnpp.pf.transformation.sedproxy`
+
+```
+builder/      ApplicationBuilderPG                         (transcris)
+client/       RestExternalService                          (transcris, complet)
+config/oauth2 Oauth2Config, RestClientConfig               (nevăzute)
+config/proxy  BKRCKI / BKREVA / BKRVIS / DNB / EventIndicator / RVDR / SCAL MapperConfig   (nevăzute)
+config/       ApplicationServiceConfig, CollectErrorConfig, GeneralNullOrEmptyCheckServiceConfig, KafkaConfig (transcris 20.11),
+              MappingConfig, ObjectMapperConfig, PartialDataFetcherConfig, ProxyDtoBuilderConfig   (nevăzute)
+controller/   SedController (transcris), SedProxyListener (transcris, complet)
+dto/restdto/request   ExpertiseData, ExpertiseInformation, MapItem   (nevăzute)
+dto/restdto/response  ExpertiseReturn                                (nevăzut)
+dto/          BnpOutputMessageDto                          (nevăzut)
+entity/       BnpOutputMessageEntity, CheckExpertiseEntity (nevăzute)
+kafka/        KafkaPublisher                               (transcris 20.11)
+repository/   BnpOutputMessageRepository, CheckExpertiseRepository   (nevăzute)
+service/      SedMappingService (parțial), SedNullOrEmptyCheckService (transcris), SedProcessorService (parțial)
+util/         Utils, probabil și altele                    (nevăzute)
+test/
+```
+
+Scripturi SQL văzute ca taburi: `20260513-003-sed-change_businessKey_data_type.sql`, `20260515-004-sed-change_hasError_data_type.sql`. Există și `ExpertiseReturnDtoBuilder.java` (probabil în teste).
+
+## Ce se vede în cloud
+
+1. **Agregarea e inversă față de legacy**: `SedNullOrEmptyCheckService.businessKeyFlowIdEmptyCheck` cheamă `ApplicationBuilderPG` doar când flow-ul **nu** e Arval NL. Legacy agrega tocmai pe Arval (pe restul lua documentul din Elasticsearch, deja completat). Pe Arval, cloud folosește aplicația de pe mesaj, neatinsă.
+2. **Aplicația vine de pe mesaj** (`applicationEmptyCheck`), pe orice flow. Dacă pe Arval Camunda nu o trimite, cloud iese cu „application not found".
+3. **`rat.compliance` nu are nicio sursă**: `ApplicationBuilderPG` cere scal ×3, dnb, cki, rvdr, vis, eva company, eva person, event indicator. Nimic de la rat. `addProxyData` / `addRATData` (nevăzute încă) citesc probabil tot din risk assessments, deci câmpurile AML pleacă goale către DES.
+4. **DES prin REST**, cu doi clienți: `createRestClientWithOauth2` și `createArvalRestClientWithOauth2` (pe flow Arval). La 4xx: `ExpertiseReturn` cu `error = true`, fără mesaj. La 5xx: corpul e parsat ca răspuns valid.
+5. `getExpertiseInfo` adaugă sufixul `"_REST"` la `expertiseName` și la `country` (legacy: fără sufix).
+6. `mapApplicationToExpertise` întoarce `ExpertiseData` (legacy: `Expertise`) și adaugă în `headerMap` un `MapItem` `currency`.
+7. `rawResult` e curățat în cloud: se scot `\n`, ghilimelele și spațiile, apoi `:` devine ` : ` și `,` devine `, `.
+8. `getClassificationResults` întoarce `new HashMap<>()` când lista de risk assessments e `null` (legacy: `null`).
+9. `addLoanData` are `AMDOWPCASH` = `valueOf(loan.getDownPaymentCash())` (probabil linia 262 nevăzută din legacy).
+10. `addCustomersData` e reorganizată față de legacy (`addProxyData`, `addDataToMapItemList`, `addLoanBKRResultHouseholds`) și are în plus `HousingStatus` = `"07"` când holder-ul e companie și `SBI_INDUSTRY_CODE`. De comparat cu liniile 375-405 din legacy (nevăzute).
+11. La `isError()`, `SedProcessorService` înregistrează eroarea `400` și aruncă `RestClientException`.
+12. În listener, pe Arval pleacă `STATUS=OK` + `scope=sed_data`, **fără `data`**.
+
+## Nevăzut încă din cloud
+
+- `SedProcessorService` de la linia 75 până la final (inclusiv `areParametersProvided`).
+- `SedMappingService`: liniile 350-371, 407-443 (`addProxyData`), de la 484 până la final (`addRATData`, `addBKRData`, `addEVAData`, `addVISData`, `addCreditCheckData`, `addLoanBKRResultHouseholds`, ...).
+- `Utils`, `RestClientConfig`, `Oauth2Config`, `ObjectMapperConfig`, `PartialDataFetcherConfig`.
+- DTO-urile, entitățile, repository-urile, testele, `application-local.yml`.

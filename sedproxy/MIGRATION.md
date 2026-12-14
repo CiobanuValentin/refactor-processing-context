@@ -30,6 +30,15 @@ De confirmat: URL-ul cki în yml-ul sed (există deja `bkrcki.root-url` pentru `
 | Status OK | doar cu `bnpOutputMessage` și fără erori | la fel |
 | Apel DES | SOAP (`DESSoapClient`) | REST (`RestExternalService`, ca în cloud) |
 
+## Ce arată cloud (poze 14.12, `reference/cloud/sedproxy/STRUCTURE.md`)
+
+1. **Agregarea e inversă față de legacy**: cloud agregă doar când flow-ul **nu** e Arval NL; legacy agrega tocmai pe Arval (pe restul lua documentul din Elasticsearch, deja completat). Scheletul agregă pe toate flow-urile, adică rezultatul din legacy. De confirmat pentru Arval (întrebarea 2).
+2. **Aplicația**: cloud o ia de pe mesaj pe orice flow. Pe Arval, dacă mesajul nu o are, iese cu „application not found". Rezolvarea e loader-ul de mai sus.
+3. **`rat.compliance`**: `ApplicationBuilderPG` din sed nu cere nimic de la rat, deci câmpurile AML din cererea DES și risk assessment-urile `rat.compliance` din output lipsesc în cloud.
+4. **Diferențe de mapare cloud față de legacy**, de păstrat ca în cloud (sunt adaptări la REST) dacă nu se decide altfel: sufixul `"_REST"` la `expertiseName` și `country`; `headerMap` cu `currency`; `rawResult` curățat; `AMDOWPCASH`; `HousingStatus` = `"07"` pentru holder companie; `SBI_INDUSTRY_CODE`; event indicator până la 21.
+5. `RestExternalService`: scheletul are aceeași formă (doi clienți, `sed-backend.path`), plus cele două corecții (5xx nu mai e parsat ca răspuns; cererea neserializabilă nu mai pleacă goală).
+6. Pe Arval pleacă `scope=sed_data` fără `data`.
+
 ## Întrebări deschise
 
 1. **`rat.compliance`**: legacy îl folosește în cererea către DES (`AMLScoreCote`, `AMLScoreLevel`, `AMLScoreResult`) și în output. În cloud nu mai ajunge la sed. Trebuie o sursă: GET în rat + mapper în sed (propunerea parcată în `pending/rat-compliance-for-sed/`) sau altă cale. De văzut în cloud ce face `SedMappingService` când lipsește.
@@ -40,15 +49,15 @@ De confirmat: URL-ul cki în yml-ul sed (există deja `bkrcki.root-url` pentru `
 
 ## Poze necesare
 
-**Cloud sedproxy (toate lipsesc, în afară de listener):**
-- structura proiectului (tree);
-- `SedProcessingService` / echivalentul din `service/`, `SedProcessorService`, `SedMappingService` (întreg);
-- `ApplicationBuilderPG` din sed, fetcher-ele și `config/` (mai ales `RestClientConfig`, `PartialDataFetcherConfig`);
-- clientul REST către DES;
-- entitățile, DTO-urile, repository-urile, controllerul (dacă are);
-- testele existente;
-- `application-local.yml` (topicuri, URL-urile surselor).
+**Cloud sedproxy, ce a rămas:**
+- `config/oauth2/RestClientConfig` și `Oauth2Config`, `PartialDataFetcherConfig`, `ObjectMapperConfig` (de ele depinde cum cheamă sed endpointul din cki);
+- `application-local.yml` (topicuri, URL-urile surselor, `sed-backend`);
+- `SedProcessorService` de la linia 75 până la final;
+- `SedMappingService`: liniile 350-371, 407-443 și de la 484 până la final;
+- `util/Utils`;
+- DTO-urile (`ExpertiseData`, `ExpertiseInformation`, `MapItem`, `ExpertiseReturn`, `BnpOutputMessageDto`), entitățile, repository-urile;
+- testele existente (lista și clasele).
 
-**Legacy, restul din `SedMappingService`:** liniile 304-334, 375-405 și de la 446 până la final; `areParametersProvided` cu linia întreagă.
+**Legacy `SedMappingService`:** liniile 304-334, 375-405 și de la 446 până la final; `areParametersProvided` cu linia întreagă.
 
 **Common / arvalnl:** `CheckSedExpertiseDto`, `ProxyDtoBuilder.buildCheckSedExpertiseDto`.

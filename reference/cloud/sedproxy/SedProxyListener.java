@@ -1,17 +1,37 @@
-// REFERINTA - cod existent, transcris din poze. Nu se compileaza si poate contine erori de transcriere.
-// Liniile taiate in poza sunt marcate cu /* ...taiat */. Importurile nu erau vizibile.
-// sedproxy, branch arval-process-context - com.bnpp.pf.transformation.sedproxy.controller
-// Varianta din 20.11; in 24.11 a fost aratata o varianta mai noua, care nu e transcrisa aici.
+// REFERINTA - cloud sedproxy (branch arval-process-context), transcris din pozele din 14.12 (liniile 37-120, complet).
+// Varianta veche (20.11): SedProxyListener-2026-11-20.java. Nu se compileaza. Importurile nu erau vizibile.
+package com.bnpp.pf.transformation.sedproxy.controller;
 
+@RequiredArgsConstructor
+@Component
+@Slf4j
 public class SedProxyListener {
-    /* ...campurile de pana la linia 66 nu erau in poza */
-    private static final String ERROR_MESSAGE = "Error_message_";
+
+    private final KafkaPublisher kafkaPublisher;
+    private final SedNullOrEmptyCheckService ckiNullOrEmptyCheckService;   // acelasi tip ca sedNullOrEmptyCheckService
+    private final GeneralNullOrEmptyCheckService generalNullOrEmptyCheckService;
+    private final SedNullOrEmptyCheckService sedNullOrEmptyCheckService;
+    private final ApplicationService applicationService;
+
+    @Value("${kafka.producers[0].topic}")
+    private String statusTopic;
+
+    @Value("${kafka.producers[2].topic}")
+    private String arvalStatusTopic;
+
+    @Value("${kafka.producers[1].topic}")
+    private String errorTopic;
+
+    @Value("${app.version:unknown}")
+    private String version;
+
+    @Value("${proxy-name}")
+    private String proxyName;
 
     @KafkaListener(topics = "${kafka.consumers[0].topic}", containerFactory = "#{kafkaListenerContainerFactory['${kafka.consumers[0].topic}']}")
     public void consume(@Payload OrchestrationMessage orchestrationMessage, @Header(CORRELATION_HEADER) String correlation) {
         log.debug("Received orchestration message {} ", orchestrationMessage);
         ProcessingContext processingContext = new ProcessingContext();
-        processingContext.setIndex(new AtomicInteger(1));
 
         try{
             generalNullOrEmptyCheckService.correlationEmptyCheck(processingContext, correlation, proxyName, orchestrationMessage);
@@ -23,9 +43,9 @@ public class SedProxyListener {
             Map<String, Signal> errorSignalMap = processingContext.getErrorSignalMap();
             List<Error> errors = processingContext.getErrorHandler().getErrors();
 
+            LocalDateTime newLocalDateTime = LocalDateTimeUtils.convertToNewLocalDateTime(orchestrationMessage);
             if (CollectionUtils.isEmpty(errors) && CollectionUtils.isEmpty(errorSignalMap)) {
                 applicationService.updateApplicationStatus(processingContext.getBusinessKey(), OK);
-                LocalDateTime newLocalDateTime = LocalDateTimeUtils.convertToNewLocalDateTime(orchestrationMessage);
                 kafkaPublisher.publishToKafka(statusTopic, correlation, statusMessage, newLocalDateTime, version);
                 if (processingContext.getFlowId().startsWith(ARVAL_NL_FLOW_ID_PREFIX)) {
                     ArvalSignal arvalStatusMessage = mapSignalToArvalSignal(statusMessage);
@@ -40,6 +60,9 @@ public class SedProxyListener {
 
                 //removing elements from a map is dangerous, use an Iterator to avoid ConcurrentModificationException
                 Iterator<Map.Entry<String, Signal>> errorSignalIterator = errorSignalMap.entrySet().iterator();
+                statusMessage.setProperties(new HashMap<>());
+                statusMessage.getProperties().put(STATUS, KO);
+                kafkaPublisher.publishToKafka(statusTopic, correlation, statusMessage, newLocalDateTime, version);
 
                 while (errorSignalIterator.hasNext()) {
                     Map.Entry<String, Signal> next = errorSignalIterator.next();
@@ -47,23 +70,17 @@ public class SedProxyListener {
                     errorSignalIterator.remove();
                 }
             }
-        } catch (Exception e){
-//            throw new ProcessingFailedException(processingContext, e.getMessage(), e);
-            Signal errorSignal = new Signal();
-            errorSignal.setCommand(proxyName);
-            errorSignal.setFlowId(processingContext.getFlowId());
-            errorSignal.setBusinessKey(processingContext.getBusinessKey());
-            Map<CharSequence,CharSequence> properties = new HashMap<>();
-            properties.put(ERROR_MESSAGE + processingContext.getIndex().getAndIncrement(),e.getMessage());
-            errorSignal.setProperties(properties);
-
-            kafkaPublisher.publishToKafka(errorTopic, correlation, errorSignal, LocalDateTime.now(), version);
+        } catch (RuntimeException e){
+            throw new ProcessingFailedException(processingContext, e.getMessage(), e);
         }
     }
 
     private ArvalSignal mapSignalToArvalSignal(Signal statusMessage) {
-        ArvalSignal arvalNlSignal = new ArvalSignal();
-        arvalNlSignal.setProperties(statusMessage.getProperties());
-        /* ...restul nu era in poza */
+        ArvalSignal arvalNLSignal = new ArvalSignal();
+        arvalNLSignal.setProperties(statusMessage.getProperties());
+        arvalNLSignal.setBusinessKey(statusMessage.getBusinessKey());
+        arvalNLSignal.setFlowId(statusMessage.getFlowId());
+        arvalNLSignal.setCommand(statusMessage.getCommand());
+        return arvalNLSignal;
     }
 }
