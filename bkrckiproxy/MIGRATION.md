@@ -137,6 +137,10 @@ Rezolvat **doar în cki, fără schimbări în common-api**: `service/ArvalAppli
 
 **De știut**: `saveApplicationRequest` nu rescrie JSON-ul dacă există deja un rând pentru business key (doar `modifiedDate`). Dacă Arval retrimite pe `ARVAL_APPLICATION` o aplicație modificată cu același business key, verificarea CKI folosește tot prima variantă. Tabela e cheiată doar pe business key, nu și pe flowId.
 
+## Endpoint pentru sed: aplicația salvată (14.12)
+
+`GET /application?businessKey=` în `BkrCkiController`: JSON-ul aplicației salvate în cki (`200`), `404` dacă nu există, `400` dacă business key-ul nu e numeric. Îl folosește sed pe flow-urile Arval NL (vezi `sedproxy/MIGRATION.md`). Citirea e în `ArvalApplicationLoader.findSavedApplicationJson`, folosită și de loader.
+
 ## Teste (`src/test/java/com/bnpp/pf/transformation/ckiproxy/`)
 
 Scrise după modelul din scal. Testele vechi nu au fost văzute: cele pentru clasele șterse (`ApplicationBuilderPG`, `CkiNullOrEmptyCheckService`, `kafka/KafkaPublisher`, configurările de mapper, `CollectErrorConfig`, `KafkaConfig`) se șterg, restul se înlocuiesc cu acestea.

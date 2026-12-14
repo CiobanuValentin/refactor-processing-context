@@ -2,6 +2,7 @@ package com.bnpp.pf.transformation.ckiproxy.service;
 
 import static com.bnp.pf.transformation.commons.api.generalproxyobs.util.ProxyObsConstant.APPLICATION;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -198,6 +199,31 @@ class ArvalApplicationLoaderTest {
         arvalApplicationLoader.addSavedApplication(null);
         arvalApplicationLoader.addSavedApplication(new OrchestrationMessage());
 
+        verifyNoInteractions(applicationRequestRepo);
+    }
+
+    // =====================================================================================
+    // findSavedApplicationJson - folosit si de GET /application
+    // =====================================================================================
+    @Test
+    void findSavedApplicationJson_shouldReturnTheSavedJson() {
+        givenSavedApplication(SAVED_APPLICATION);
+
+        assertThat(arvalApplicationLoader.findSavedApplicationJson(" " + BUSINESS_KEY + " ")).contains(SAVED_APPLICATION);
+    }
+
+    @Test
+    void findSavedApplicationJson_whenNothingSavedOrBusinessKeyMissing_shouldReturnEmpty() {
+        when(applicationRequestRepo.findByBusinessKey(Long.valueOf(BUSINESS_KEY))).thenReturn(Optional.empty());
+
+        assertThat(arvalApplicationLoader.findSavedApplicationJson(BUSINESS_KEY)).isEmpty();
+        assertThat(arvalApplicationLoader.findSavedApplicationJson(null)).isEmpty();
+        assertThat(arvalApplicationLoader.findSavedApplicationJson(" ")).isEmpty();
+    }
+
+    @Test
+    void findSavedApplicationJson_whenBusinessKeyIsNotNumeric_shouldThrow() {
+        assertThatThrownBy(() -> arvalApplicationLoader.findSavedApplicationJson("BK-001")).isInstanceOf(NumberFormatException.class);
         verifyNoInteractions(applicationRequestRepo);
     }
 }

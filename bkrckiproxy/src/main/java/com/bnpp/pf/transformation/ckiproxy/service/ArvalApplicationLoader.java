@@ -46,9 +46,7 @@ public class ArvalApplicationLoader {
         }
 
         try {
-            Optional<String> savedApplicationJson = applicationRequestRepo.findByBusinessKey(Long.valueOf(businessKey))
-                    .map(ApplicationRequestEntity::getApplicationJson)
-                    .filter(StringUtils::isNotBlank);
+            Optional<String> savedApplicationJson = findSavedApplicationJson(businessKey);
             if (savedApplicationJson.isEmpty()) {
                 log.warn("No saved application for Arval business key {} and flow id {}", businessKey, signal.getFlowId());
                 return;
@@ -66,6 +64,21 @@ public class ArvalApplicationLoader {
         } catch (RuntimeException e) {
             log.error("Saved application could not be loaded for Arval business key {} and flow id {}", businessKey, signal.getFlowId(), e);
         }
+    }
+
+    /**
+     * JSON-ul aplicatiei salvate pentru business key (de consumeArval sau de fluxul granting). Folosit si de
+     * GET /application, de unde sed ia aplicatia pe flow-urile Arval NL.
+     *
+     * @throws NumberFormatException daca business key-ul nu este numeric
+     */
+    public Optional<String> findSavedApplicationJson(String businessKey) {
+        if (StringUtils.isBlank(businessKey)) {
+            return Optional.empty();
+        }
+        return applicationRequestRepo.findByBusinessKey(Long.valueOf(businessKey.trim()))
+                .map(ApplicationRequestEntity::getApplicationJson)
+                .filter(StringUtils::isNotBlank);
     }
 
     private static boolean isArvalNlFlow(CharSequence flowId) {
