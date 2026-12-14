@@ -22,6 +22,7 @@ import com.bnp.pf.transformation.commons.api.generalproxyobs.dto.ProxyContext;
 import com.bnp.pf.transformation.commons.api.generalproxyobs.service.ApplicationService;
 import com.bnp.pf.transformation.commons.api.generalproxyobs.service.ProxyContextValidator;
 import com.bnp.pf.transformation.commons.api.generalproxyobs.service.ProxyResultPublisher;
+import com.bnpp.pf.transformation.sedproxy.service.ArvalApplicationLoader;
 import com.bnpp.pf.transformation.sedproxy.service.SedProcessingService;
 
 @Slf4j
@@ -29,6 +30,7 @@ import com.bnpp.pf.transformation.sedproxy.service.SedProcessingService;
 @RequiredArgsConstructor
 public class SedProxyListener {
 
+    private final ArvalApplicationLoader arvalApplicationLoader;
     private final ProxyContextValidator proxyContextValidator;
     private final SedProcessingService sedProcessingService;
     private final ApplicationService applicationService;
@@ -40,7 +42,6 @@ public class SedProxyListener {
     @Value("${kafka.producers[1].topic}")
     private String errorTopic;
 
-    // TODO: pastreaza proprietatea folosita acum pentru arvalStatusTopic
     @Value("${kafka.producers[2].topic}")
     private String arvalStatusTopic;
 
@@ -54,6 +55,9 @@ public class SedProxyListener {
             containerFactory = "#{kafkaListenerContainerFactory['${kafka.consumers[0].topic}']}")
     public void consume(@Payload OrchestrationMessage orchestrationMessage,
                         @Header(name = CORRELATION_HEADER, required = false) String correlation) {
+        // Flow Arval NL: aplicatia nu vine pe mesaj, se ia cea salvata in bkrckiproxy. Nu arunca exceptii.
+        arvalApplicationLoader.addSavedApplication(orchestrationMessage);
+
         ProxyContext ctx = ProxyContext.of(orchestrationMessage, correlation, proxyName);
         log.info("Received orchestration message - correlation {}, flow id {}", correlation, ctx.getFlowId());
         try {
@@ -72,8 +76,9 @@ public class SedProxyListener {
     }
 
     /**
-     * Ca in codul actual, Arval primeste status doar cand procesarea a reusit.
-     * TODO: de confirmat cu echipa Arval daca trebuie sa primeasca si status KO; acum nu afla de esec.
+     * Arval citeste doar scope si data (nu STATUS) si afla de esecuri prin Camunda, deci la KO nu se trimite nimic.
+     * TODO: Arval asteapta si proprietatea "data" = JSON cu lista de CheckSedExpertiseDto (ca la cki, bkr_cki_data);
+     * de adaugat dupa ce se vad CheckSedExpertiseDto si ProxyDtoBuilder.buildCheckSedExpertiseDto.
      */
     private void publishArvalStatus(ProxyContext ctx) {
         if (ctx.isArvalNlFlow() && !ctx.hasErrors()) {

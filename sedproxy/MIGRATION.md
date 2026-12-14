@@ -10,12 +10,12 @@ Pe flow-urile Arval NL Camunda nu trimite aplicația pe mesaj; aplicația e cea 
 **Fără schimbări în common-api**, același tipar ca în cki:
 
 1. **cki** (făcut 14.12): `GET /application?businessKey=` întoarce JSON-ul aplicației salvate (`200`), `404` dacă nu există, `400` dacă business key-ul nu e numeric.
-2. **sed** (de făcut): un `ArvalApplicationLoader` propriu, chemat în listener **înainte de `ProxyContext.of`**. Dacă `flowId` începe cu `arvl`: ia `businessKey` din `Signal`, cheamă endpointul din cki și pune JSON-ul pe mesaj, în proprietatea `application`. De acolo `ProxyContextValidator` din common merge neschimbat (nu e nevoie de override). Nu aruncă excepții: dacă apelul eșuează sau întoarce 404, mesajul rămâne neatins și validatorul răspunde KO „application not found".
+2. **sed** (scris 14.12, cu test; necompilat): `service/ArvalApplicationLoader`, chemat în listener **înainte de `ProxyContext.of`**. Folosește clientul simplu `createRestClient` (cel al fetcher-ului) și `bkrcki.root-url` din yml; calea e `bkrcki.application-endpoint`, implicit `/application`, deci yml-ul nu trebuie schimbat. Dacă `flowId` începe cu `arvl`: ia `businessKey` din `Signal`, cheamă endpointul din cki și pune JSON-ul pe mesaj, în proprietatea `application`. De acolo `ProxyContextValidator` din common merge neschimbat (nu e nevoie de override). Nu aruncă excepții: dacă apelul eșuează sau întoarce 404, mesajul rămâne neatins și validatorul răspunde KO „application not found".
 3. După validare, fluxul comun: agregare (`applicationAggregator.enrich`), salvare, verificări, DES.
 
 Legacy confirmă forma: pe Arval aplicația era construită din `businessKey` + `flowId` (`applicationBuilder.buildApplication`), nu luată de pe mesaj, iar `businessKey` venea din `Signal`.
 
-De confirmat: URL-ul cki în yml-ul sed (există deja `bkrcki.root-url` pentru `/checkCki`?) și ce `RestClient` folosește sed pentru sursele lui.
+Confirmat din cloud (14.12): `bkrcki.root-url` există în yml, iar `RestClientConfig.createRestClient()` e clientul fără OAuth2 pentru apelurile între proxy-uri (`reference/cloud/sedproxy/config.md`).
 
 ## Ce spune legacy față de schelet
 
@@ -50,14 +50,12 @@ De confirmat: URL-ul cki în yml-ul sed (există deja `bkrcki.root-url` pentru `
 ## Poze necesare
 
 **Cloud sedproxy, ce a rămas:**
-- `config/oauth2/RestClientConfig` și `Oauth2Config`, `PartialDataFetcherConfig`, `ObjectMapperConfig` (de ele depinde cum cheamă sed endpointul din cki);
-- `application-local.yml` (topicuri, URL-urile surselor, `sed-backend`);
-- `SedProcessorService` de la linia 75 până la final;
-- `SedMappingService`: liniile 350-371, 407-443 și de la 484 până la final;
-- `util/Utils`;
+- `SedMappingService` de la linia 620 până la final (`addExtraIncomeData`, `addFinancialData`, `addLoanBKRResultHouseholds`, `getApplicationStatus`);
+- `areParametersProvided` cu linia întreagă;
 - DTO-urile (`ExpertiseData`, `ExpertiseInformation`, `MapItem`, `ExpertiseReturn`, `BnpOutputMessageDto`), entitățile, repository-urile;
+- cele 7 `config/proxy/*MapperConfig` (una e de ajuns, dacă sunt la fel) și `MappingConfig`;
 - testele existente (lista și clasele).
 
-**Legacy `SedMappingService`:** liniile 304-334, 375-405 și de la 446 până la final; `areParametersProvided` cu linia întreagă.
+**Legacy `SedMappingService`:** liniile 304-334, 375-405 și de la 446 până la final (pentru comparația cu cloud).
 
-**Common / arvalnl:** `CheckSedExpertiseDto`, `ProxyDtoBuilder.buildCheckSedExpertiseDto`.
+**Common / arvalnl:** `CheckSedExpertiseDto`, `ProxyDtoBuilder.buildCheckSedExpertiseDto` (pentru `data` către Arval).

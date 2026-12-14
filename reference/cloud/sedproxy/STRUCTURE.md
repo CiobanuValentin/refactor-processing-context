@@ -38,9 +38,12 @@ Scripturi SQL văzute ca taburi: `20260513-003-sed-change_businessKey_data_type.
 11. La `isError()`, `SedProcessorService` înregistrează eroarea `400` și aruncă `RestClientException`.
 12. În listener, pe Arval pleacă `STATUS=OK` + `scope=sed_data`, **fără `data`**.
 
+13. **Confirmat în `SedProcessorService` (complet acum)**: `scoringResult` e recitit din JSON la fiecare risk assessment de pe loan (rămâne doar ultimul) și nu mai e scris înapoi în `scoringResultJson`, deci `bkr` / `rat.compliance` de pe clienți și companii nu ajung în output. La `isError()` se înregistrează două erori pentru același eșec.
+14. Apelurile către celelalte proxy-uri folosesc `createRestClient()` (fără OAuth2); DES folosește cei doi clienți cu OAuth2. Vezi `config.md`.
+
 ## Nevăzut încă din cloud
 
-- `SedProcessorService` de la linia 75 până la final (inclusiv `areParametersProvided`).
-- `SedMappingService`: liniile 350-371, 407-443 (`addProxyData`), de la 484 până la final (`addRATData`, `addBKRData`, `addEVAData`, `addVISData`, `addCreditCheckData`, `addLoanBKRResultHouseholds`, ...).
-- `Utils`, `RestClientConfig`, `Oauth2Config`, `ObjectMapperConfig`, `PartialDataFetcherConfig`.
-- DTO-urile, entitățile, repository-urile, testele, `application-local.yml`.
+- `SedMappingService` de la linia 620 până la final; `areParametersProvided` cu linia întreagă.
+- DTO-urile, entitățile, repository-urile, `config/proxy/*MapperConfig`, `MappingConfig`, testele.
+
+Transcrise în al doilea set (14.12): `config.md` (RestClientConfig, Oauth2Config, PartialDataFetcherConfig, ObjectMapperConfig, yml), `SedProcessorService.java` (complet), `SedMappingService-part2.java` (+ `Utils`).
