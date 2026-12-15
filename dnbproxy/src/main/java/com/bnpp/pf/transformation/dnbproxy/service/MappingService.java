@@ -128,7 +128,10 @@ public class MappingService {
         ErrorHandler errors = emptyErrorHandler();
         ResponseRoot savedResponse = null;
         try {
+            log.debug("Request for {} with businessKey {} is {}", type, ctx.getBusinessKey(), requestJson);
             ResponseRoot responseRoot = dnbRestExternalClient.executeRequestDnB(request);
+            log.debug("Response received for {} with businessKey {} is {}",
+                    type, ctx.getBusinessKey(), gson.toJson(responseRoot));
 
             if (Objects.nonNull(responseRoot) && Objects.nonNull(responseRoot.getCompanyResponse())
                     && Objects.nonNull(responseRoot.getCompanyResponse().getDunsresponse())) {
