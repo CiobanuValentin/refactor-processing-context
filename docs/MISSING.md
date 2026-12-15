@@ -22,16 +22,14 @@ Actualizat 26 nov 2026, după regenerarea mapperelor. Comparat cu ce e în repo,
 
 | # | Repo | Clasă | De ce | Unde se vede în cod |
 |---|---|---|---|---|
-| 3 | legacy proxyobs ratproxy | `RatMappingService.processRatSanctionDataAsync`, `getScoreResultAsync` | de confirmat că compliance nu era apelat nicăieri | `RatProcessingService.java:65` |
+| 3 | legacy proxyobs ratproxy | - | confirmat din poze (14.12): compliance nu era apelat; rămâne de decis cu echipa | `ratproxy/MIGRATION.md`, secțiunea 5 |
 | 3b | cloud bkrckiproxy | `SoapClient.checkCkiRequest`, `CachingService` | unde ajung erorile SOAP; cum se caută în cache | proxy-ul cki nu e încă migrat |
-| 10 | cloud ratproxy | `ApplicantBuilder.createApplicant`, `Applicant.validate`, `Company.validate` | primesc încă `collectError` și context | `snippets/ratproxy/LoanMapping-changes.java`, `BNPParibasCloverleafAPIImpl.java:80` |
 | 10b | cloud, orice proxy | o clasă din `config/` (ex. `PartialDataFetcherConfig`, `RestClientConfig`) | cum se declară bean-urile și ce `RestClient` primește fetcher-ul | `snippets/proxy-config/ProxyObsBeansConfig.java` |
 | 11 | cloud sedproxy | `areParametersProvided` (condiția completă), `ExpertiseReturn` | linie tăiată; câmp presupus | `SedProcessorService.java:145` |
 | 12 | legacy + cloud | cum ajunge `rat.compliance` de la rat la sed | propunerea e parcată în `pending/` | `pending/rat-compliance-for-sed/` |
 
 ## Mai târziu
 
-- Bean-urile pentru mappere în rat (`ProxyResultMapperConfig` are nevoie de ele): se adaugă la generarea rat proxy.
 - Transcrieri de referință rămase, doar dacă vor fi necesare: legacy rat (listener, mapping, client CloverLeaf) și sed (listener, `SedProcessorService`, `SedMappingService`); cloud: `ApplicationBuilderPG` din sed, serviciile și clientul sed.
 
 ## De confirmat cu echipa
@@ -40,4 +38,4 @@ Actualizat 26 nov 2026, după regenerarea mapperelor. Comparat cu ce e în repo,
 1. Arval NL: proxy-urile sursă rulează pe aceste flow-uri sau rezultatele vin în JSON-ul aplicației?
 2. Arval trebuie să primească și status KO?
 3. Ramura `isCollateralIsPrivateUse` din rat e intenționată?
-4. `Application` și `Loan` sunt în `commons.api.message.input` (confirmat). `Customer`, `Organisation`, `RiskAssessment`, `ScoringResult`, `RiskLevel` și `ApplicationStatus` sunt încă presupuse în `commons.api.model`: sunt și ele în `message.input`?
+4. Confirmat din pozele rat (14.12): `Customer`, `Organisation`, `Email`, `GenderType`, `ApplicantType`, `LegalStructureType`, `TelecomDevice`, `Address` sunt în `commons.api.message.input`; `ApplicationStatus`, `RiskAssessment`, `RiskLevel` în `commons.api.message`; `ScoringResult` în `commons.api.message.output`. Importurile `commons.api.model.*` din sed și eva trebuie corectate.

@@ -4,8 +4,8 @@ import com.bnpp.pf.transformation.ratproxy.datasource.model.Loan;
 import com.bnpp.pf.transformation.ratproxy.datasource.model.Risk;
 
 /**
- * Apelurile catre CloverLeaf. Metodele nu mai primesc collectError / index / errorMessage / context:
- * la eroare arunca, iar RatMappingService inregistreaza eroarea in context, o singura data.
+ * Schimbat: metodele nu mai primesc CollectError / index / Signal / ProcessingContext.
+ * La eroare arunca; RatMappingService pune eroarea in ProxyContext, o singura data.
  */
 public interface BNPParibasCloverLeafAPI {
 

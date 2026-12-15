@@ -1,9 +1,11 @@
 package com.bnpp.pf.transformation.ratproxy.datasource;
 
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.time.LocalDateTime;
-
+import com.bnpp.pf.transformation.ratproxy.datasource.model.Loan;
+import com.bnpp.pf.transformation.ratproxy.datasource.model.Risk;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpRequest;
@@ -11,16 +13,23 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.server.ResponseStatusException;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
+import java.util.Objects;
 
-import lombok.extern.slf4j.Slf4j;
-
-import com.bnp.pf.transformation.commons.api.exception.RestCallException;
-import com.bnpp.pf.transformation.ratproxy.datasource.model.Loan;
-import com.bnpp.pf.transformation.ratproxy.datasource.model.Risk;
-
+/**
+ * Schimbat:
+ *  - fara PartialDataFetcher / CollectError: un raspuns 4xx/5xx arunca ResponseStatusException cu statusul primit,
+ *    cu acelasi mesaj ca PartialDataFetcherPG.handleException (legacy: RestCallException cu statusul primit);
+ *  - validarile din legacy (firstValidation) revin pe toate cele trei PUT-uri: applicationId gol, loan null,
+ *    loan.validate(); in cloud doar putCompliance valida. getScore verifica din nou applicationId, ca in legacy;
+ *  - toJson arunca la eroare (cloud: trimitea cererea cu body ""; legacy: cu body null);
+ *  - cererea si raspunsul se logheaza la debug (cloud: info), ca la celelalte proxy-uri: contin date personale.
+ * Ca in legacy si cloud: getScore si putComplianceCompany fac trim pe applicationId, putSanction si putCompliance nu.
+ */
 @Component
 @Slf4j
 public class BNPParibasCloverleafAPIImpl implements BNPParibasCloverLeafAPI {
@@ -42,7 +51,8 @@ public class BNPParibasCloverleafAPIImpl implements BNPParibasCloverLeafAPI {
      */
     @Override
     public Risk getScoreWithHttpMessages(String applicationId) {
-        String id = applicationId.trim();
+        validationObject(StringUtils.isEmpty(applicationId), "applicationId is null or empty");
+        final String id = applicationId.trim();
         log.info(CALLING_EXTERNAL_SERVICE);
 
         return restClient.get()
@@ -61,6 +71,7 @@ public class BNPParibasCloverleafAPIImpl implements BNPParibasCloverLeafAPI {
      */
     @Override
     public Boolean putSanctionWithHttpMessages(String applicationId, Loan loan) {
+        firstValidation(applicationId, loan);
         return put("/sanction/{applicationId}", applicationId, loan);
     }
 
@@ -69,7 +80,10 @@ public class BNPParibasCloverleafAPIImpl implements BNPParibasCloverLeafAPI {
      */
     @Override
     public Boolean putComplianceCompanyWithHttpMessages(String applicationId, Loan loan) {
-        return put("/compliance/company/{applicationId}", applicationId.trim(), loan);
+        validationObject(StringUtils.isEmpty(applicationId), "applicationId is null or empty");
+        final String id = applicationId.trim();
+        firstValidation(id, loan);
+        return put("/compliance/company/{applicationId}", id, loan);
     }
 
     /**
@@ -77,8 +91,7 @@ public class BNPParibasCloverleafAPIImpl implements BNPParibasCloverLeafAPI {
      */
     @Override
     public Boolean putComplianceWithHttpMessages(String applicationId, Loan loan) {
-        // TODO: Loan.validate() nu mai primeste nimic si doar arunca - vezi snippets/ratproxy/LoanMapping-changes.java
-        loan.validate();
+        firstValidation(applicationId, loan);
         return put("/compliance/{applicationId}", applicationId, loan);
     }
 
@@ -96,7 +109,6 @@ public class BNPParibasCloverleafAPIImpl implements BNPParibasCloverLeafAPI {
     private Boolean put(String path, String applicationId, Loan loan) {
         final String loanJson = toJson(loan);
         log.info(CALLING_EXTERNAL_SERVICE);
-        // Cererea contine datele clientilor, deci se logheaza doar la debug (inainte: la info).
         log.debug(REQUEST, loanJson.replaceAll("\\R", " "));
 
         return restClient.put()
@@ -109,14 +121,25 @@ public class BNPParibasCloverleafAPIImpl implements BNPParibasCloverLeafAPI {
                 });
     }
 
-    /** Aceeasi verificare si acelasi mesaj ca in PartialDataFetcherPG.handleException, fara scrierea in context. */
+    private static void firstValidation(String applicationId, Loan loan) {
+        validationObject(StringUtils.isEmpty(applicationId), "applicationId is null or empty");
+        validationObject(Objects.isNull(loan), "the loan mapped from application is null");
+        loan.validate();
+    }
+
+    private static void validationObject(boolean empty, String message) {
+        if (empty) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
+        }
+    }
+
     private void failOnErrorStatus(HttpRequest request,
                                    RestClient.RequestHeadersSpec.ConvertibleClientHttpResponse response) throws IOException {
         if (response.getStatusCode().is4xxClientError() || response.getStatusCode().is5xxServerError()) {
             String message = new String(response.getBody().readAllBytes(), StandardCharsets.UTF_8) + ". ErrorCode is: "
                     + response.getStatusCode() + ". External call url is: " + request.getURI();
             log.error(message);
-            throw new RestCallException(HttpStatus.BAD_REQUEST, message, new Throwable(message));
+            throw new ResponseStatusException(response.getStatusCode(), message);
         }
     }
 
@@ -124,7 +147,6 @@ public class BNPParibasCloverleafAPIImpl implements BNPParibasCloverLeafAPI {
         try {
             return objectMapper.writeValueAsString(loan);
         } catch (JsonProcessingException e) {
-            // FIX fata de codul actual: inainte se inregistra eroarea si se trimitea totusi cererea, cu body gol.
             throw new IllegalStateException("Exception while converting Loan object to json : " + e.getMessage(), e);
         }
     }

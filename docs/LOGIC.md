@@ -183,6 +183,8 @@ Diferențe de confirmat:
 
 Neschimbate, marcate `TODO`: ramura `isCollateralIsPrivateUse` → endpointul de company, „OnHold" verificat diferit la aplicanți și companii, `getHasAlerts()` fără null-check.
 
+Comparația completă legacy / cloud / acum (scor, mapare, email, gen, `endDate`, validări): `ratproxy/MIGRATION.md`, secțiunea 3.
+
 Din listenerul legacy (`reference/legacy/ratproxy/RATProxyListener.java`):
 
 - validarea adună toate erorile, nu se oprește la prima;

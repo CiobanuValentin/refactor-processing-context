@@ -63,9 +63,13 @@ Scris complet pe noul common, cu teste (`scalproxy/` + `MIGRATION.md`, pozele di
 
 Rescris de la zero pe noul common, cu teste (`dnbproxy/` + `MIGRATION.md`, pozele din 04.12). Logica 1:1 cu legacy (comenzile Camunda, cache, erori per companie); în plus, `dnb_eventindicator` publică și erorile DNB (decis 04.12). Migrarea din cloud avea multe bug-uri, listate în `MIGRATION.md`. Cele 6 scripturi SQL rămân (au rulat pe mediu), verificate față de entități.
 
-### sed, rat
+### ratproxy
 
-Clase scrise parțial din poze; vezi `MISSING.md`. Se fac ultimele.
+Scris complet pe noul common, cu teste (`ratproxy/` + `MIGRATION.md`, pozele din 14.12). Agregator: `ApplicationAggregator` din common în loc de `ApplicationBuilderPG`. Logica readusă la legacy acolo unde cloud-ul era greșit (scor doar pentru clienții găsiți, un singur rând de sanction); fără deepClone (decizia echipei, 11.12). Flow Arval NL: `ArvalApplicationLoader` ca la sed (aplicația din bkrckiproxy). `pom.xml` după modelul dnb (15.12). Entitățile, repository-urile, scripturile DB și OAuth2 rămân neschimbate. De confirmat: compliance (nu era apelat în legacy).
+
+### sed
+
+Clase scrise parțial din poze; vezi `MISSING.md`.
 
 ## De confirmat înainte de a merge mai departe
 
