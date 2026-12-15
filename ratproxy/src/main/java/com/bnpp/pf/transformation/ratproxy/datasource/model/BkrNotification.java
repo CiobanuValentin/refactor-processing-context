@@ -6,7 +6,6 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-/** Neschimbat (nu e folosit nicaieri, nici in cloud). */
 @NoArgsConstructor
 @AllArgsConstructor
 @Data

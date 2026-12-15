@@ -42,9 +42,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-/**
- * Clientul CloverLeaf si repository-urile sunt mock; ModelMapper, ObjectMapper si Gson sunt cele reale.
- */
 @ExtendWith(MockitoExtension.class)
 class RatMappingServiceTest {
 
@@ -81,9 +78,6 @@ class RatMappingServiceTest {
         return ApplicantScore.builder().applicantId(applicantId).risk(risk).score(10).reason("reason").hasAlerts(hasAlerts).build();
     }
 
-    // =====================================================================================
-    // Sanction
-    // =====================================================================================
     @Test
     void processRatSanctionData_whenApiAnswers_shouldSaveRowWithResponse() {
         when(cloverLeafApi.putSanctionWithHttpMessages(eq(BUSINESS_KEY), any(Loan.class))).thenReturn(true);
@@ -104,7 +98,6 @@ class RatMappingServiceTest {
 
         ratMappingService.processRatSanctionData(ctx);
 
-        // Fara deepClone (decizia echipei): UNKNOWN pus de maparea pe clienti (holder BV) ramane pe aplicatie.
         Customer customer = application.getLoan().getCustomers().get(0);
         assertThat(customer.getApplicantType()).isEqualTo(ApplicantType.UNKNOWN.getApplicant());
     }
@@ -147,9 +140,6 @@ class RatMappingServiceTest {
         assertThat(ctx.getErrors().get(0).getErrorMessage()).startsWith("Exception occurred while Loan Mapping");
     }
 
-    // =====================================================================================
-    // Compliance
-    // =====================================================================================
     @Test
     void processRatComplianceData_whenNotPrivateUse_shouldCallComplianceAndSaveRow() {
         when(cloverLeafApi.putComplianceWithHttpMessages(eq(BUSINESS_KEY), any(Loan.class))).thenReturn(true);
@@ -186,9 +176,6 @@ class RatMappingServiceTest {
         verifyNoInteractions(checkLoanSanctionRepo);
     }
 
-    // =====================================================================================
-    // Score
-    // =====================================================================================
     @Test
     void getScoreResult_whenApplicantFound_shouldAddRiskAssessmentOnCustomerAndScoringResult() {
         Customer customer = application.getLoan().getCustomers().get(0);
@@ -226,7 +213,6 @@ class RatMappingServiceTest {
 
         assertThat(ratMappingService.getScoreResult(ctx)).isTrue();
 
-        // Ca in legacy: nu se adauga si nu schimba statusul (cloud il adauga pe un Customer gol).
         assertThat(application.getScoringResult().getRiskAssessments()).isNullOrEmpty();
         assertThat(application.getScoringResult().getApplicationStatus()).isEqualTo(ApplicationStatus.ACCEPTED);
     }
@@ -287,9 +273,6 @@ class RatMappingServiceTest {
         assertThat(application.getScoringResult()).isNull();
     }
 
-    // =====================================================================================
-    // Risk level
-    // =====================================================================================
     @Test
     void getRiskLevel_shouldIgnoreCaseAndDefaultToHigh() {
         assertThat(ratMappingService.getRiskLevel("medium")).isEqualTo(RiskLevel.MEDIUM);

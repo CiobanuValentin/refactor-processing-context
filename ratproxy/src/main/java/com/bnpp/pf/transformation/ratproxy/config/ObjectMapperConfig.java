@@ -6,7 +6,6 @@ import com.fasterxml.jackson.databind.SerializationFeature;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-// Neschimbat. Acelasi ObjectMapper ca tojson din legacy (date ca text, fara ajustare de fus orar).
 @Configuration
 public class ObjectMapperConfig {
 

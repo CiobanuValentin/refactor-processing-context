@@ -15,12 +15,6 @@ import org.springframework.web.client.RestClient;
 
 import java.util.List;
 
-/**
- * Schimbat. Inainte: PartialDataFetcherPG(collectError, proxyDtoBuilder, objectMapper, createRestClient), folosit de
- * ApplicationBuilderPG. Acum: fetcher-ul si agregatorul din common (pachetul aggregation), cu acelasi RestClient fara
- * oauth2 si aceleasi proprietati (scal.root-url, dnb.check-endpoint ...). Clasele din common nu sunt scanate, deci
- * bean-urile se declara aici.
- */
 @Configuration
 @Import(ProxyResultMapperConfig.class)
 public class PartialDataFetcherConfig {

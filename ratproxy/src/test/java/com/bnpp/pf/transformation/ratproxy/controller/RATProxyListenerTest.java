@@ -35,10 +35,6 @@ import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
-/**
- * Fluxul nou, ca la celelalte proxy-uri: ProxyContext.of -> ProxyContextValidator -> IntegrityCheckService
- * -> status in DB -> publish. Validatorul e cel real (spy); ce se trimite pe status / error e testat in common-api.
- */
 @ExtendWith(MockitoExtension.class)
 class RATProxyListenerTest {
     private static final String STATUS_TOPIC = "status-topic";
@@ -91,7 +87,6 @@ class RATProxyListenerTest {
 
         ProxyContext ctx = published();
         InOrder inOrder = inOrder(arvalApplicationLoader, proxyContextValidator, integrityCheckService, applicationService, proxyResultPublisher);
-        // aplicatia Arval se pune pe mesaj inainte de ProxyContext.of si de validare
         inOrder.verify(arvalApplicationLoader).addSavedApplication(message);
         inOrder.verify(proxyContextValidator).validate(ctx);
         inOrder.verify(integrityCheckService).loanCheckProcess(ctx);

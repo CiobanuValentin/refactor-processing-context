@@ -10,10 +10,6 @@ import org.springframework.context.annotation.Configuration;
 
 import java.util.Map;
 
-/**
- * Bean-urile noi din common-api, ca la celelalte proxy-uri. Inlocuieste CollectErrorConfig si GeneralNullOrEmptyCheckServiceConfig,
- * care se sterg, si kafka/KafkaPublisher-ul local.
- */
 @Configuration
 public class ProxyObsBeansConfig {
 

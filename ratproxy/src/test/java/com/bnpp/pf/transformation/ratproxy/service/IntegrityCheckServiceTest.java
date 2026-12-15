@@ -27,9 +27,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-/**
- * Ordinea pasilor si oprirea la primul pas esuat. Ce face fiecare pas e testat in RatMappingServiceTest.
- */
 @ExtendWith(MockitoExtension.class)
 class IntegrityCheckServiceTest {
 

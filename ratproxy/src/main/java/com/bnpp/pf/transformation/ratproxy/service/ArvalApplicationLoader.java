@@ -21,20 +21,6 @@ import lombok.extern.slf4j.Slf4j;
 import com.bnp.pf.transformation.orchestrator.avro.OrchestrationMessage;
 import com.bnp.pf.transformation.orchestrator.avro.Signal;
 
-/**
- * Nou, aceeasi clasa ca in sed. Pe Arval NL nu exista scope pentru rat, deci rat nu trimite status catre Arval;
- * doar ia aplicatia salvata, ca sa poata rula sanction / compliance / score.
- *
- * Flow-ul Arval NL: Camunda trimite doar businessKey si flowId, iar aplicatia este cea salvata de bkrckiproxy
- * (primita pe ARVAL_APPLICATION). Aici aplicatia se cere de la cki (GET /application?businessKey=) si se pune pe mesaj,
- * in proprietatea "application", inainte de ProxyContext.of: validatorul si restul fluxului raman cele comune, fara
- * nicio schimbare in common-api.
- *
- * Pe celelalte flow-uri mesajul ramane neatins (aplicatia vine pe mesaj, ca pana acum).
- *
- * Nu arunca exceptii: daca aplicatia nu e gasita (404) sau cki nu raspunde, mesajul ramane cum era, iar validatorul
- * raspunde KO cu "application not found" (sau merge mai departe cu aplicatia de pe mesaj, daca exista una).
- */
 @Slf4j
 @Component
 public class ArvalApplicationLoader {
@@ -44,11 +30,9 @@ public class ArvalApplicationLoader {
     @Value("${bkrcki.root-url}")
     private String ckiRootUrl;
 
-    /** Optional in yml; implicit calea endpointului din BkrCkiController. */
     @Value("${bkrcki.application-endpoint:/application}")
     private String applicationEndpoint;
 
-    /** Clientul simplu (fara OAuth2), acelasi folosit pentru apelurile catre celelalte proxy-uri. */
     public ArvalApplicationLoader(@Qualifier("createRestClient") RestClient restClient) {
         this.restClient = restClient;
     }
@@ -75,7 +59,6 @@ public class ArvalApplicationLoader {
                 return;
             }
 
-            // copie: harta de pe mesaj poate fi nemodificabila, iar cheia poate fi Utf8 sau String
             Map<CharSequence, CharSequence> properties = new HashMap<>();
             if (Objects.nonNull(signal.getProperties())) {
                 properties.putAll(signal.getProperties());
@@ -85,7 +68,6 @@ public class ArvalApplicationLoader {
             signal.setProperties(properties);
             log.info("Using the application saved in bkrckiproxy for Arval business key {} and flow id {}", businessKey, signal.getFlowId());
         } catch (RuntimeException e) {
-            // 404 (nimic salvat), 400 sau cki indisponibil: retrieve() arunca RestClientException
             log.error("Saved application could not be loaded from bkrckiproxy for Arval business key {} and flow id {}: {}",
                     businessKey, signal.getFlowId(), e.getMessage());
         }

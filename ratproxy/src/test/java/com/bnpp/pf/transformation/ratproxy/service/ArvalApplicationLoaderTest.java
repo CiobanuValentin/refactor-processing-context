@@ -27,10 +27,6 @@ import com.bnp.pf.transformation.commons.api.generalproxyobs.service.ProxyContex
 import com.bnp.pf.transformation.orchestrator.avro.OrchestrationMessage;
 import com.bnp.pf.transformation.orchestrator.avro.Signal;
 
-/**
- * Pe flow Arval NL, aplicatia salvata in bkrckiproxy se cere prin GET /application si se pune pe mesaj inainte de
- * ProxyContext.of; pe celelalte flow-uri mesajul ramane neatins si cki nu e apelat.
- */
 @ExtendWith(MockitoExtension.class)
 class ArvalApplicationLoaderTest {
     private static final String CKI_ROOT_URL = "http://localhost:14006";
@@ -54,9 +50,6 @@ class ArvalApplicationLoaderTest {
         ReflectionTestUtils.setField(arvalApplicationLoader, "applicationEndpoint", "/application");
     }
 
-    // =====================================================================================
-    // Helpers
-    // =====================================================================================
     private static OrchestrationMessage message(String flowId, String businessKey, Map<CharSequence, CharSequence> properties) {
         Signal signal = new Signal();
         signal.setFlowId(flowId);
@@ -83,9 +76,6 @@ class ArvalApplicationLoaderTest {
         return ProxyContext.of(message, CORRELATION, PROXY_NAME).property(APPLICATION);
     }
 
-    // =====================================================================================
-    // Flow Arval NL
-    // =====================================================================================
     @Test
     void addSavedApplication_whenArvalFlow_shouldPutTheApplicationFromCkiOnTheMessage() {
         givenCkiReturns(SAVED_APPLICATION);
@@ -96,7 +86,6 @@ class ArvalApplicationLoaderTest {
         assertThat(applicationOn(message)).isEqualTo(SAVED_APPLICATION);
     }
 
-    /** Dupa incarcare, fluxul comun merge neschimbat: validatorul gaseste aplicatia si business key-ul. */
     @Test
     void addSavedApplication_whenArvalFlow_shouldLetTheCommonValidatorAcceptTheMessage() {
         givenCkiReturns(SAVED_APPLICATION);
@@ -155,7 +144,6 @@ class ArvalApplicationLoaderTest {
         assertThat(applicationOn(message)).isNull();
     }
 
-    /** Nu arunca: exceptia ar iesi din listener inainte de try si ar ajunge la containerul Kafka. */
     @Test
     void addSavedApplication_whenCkiIsDown_shouldLeaveTheMessageUnchangedWithoutThrowing() {
         givenCkiFails(new ResourceAccessException("Connection refused"));
@@ -185,9 +173,6 @@ class ArvalApplicationLoaderTest {
                 .isEqualTo(CKI_ROOT_URL + "/application?businessKey=12+34");
     }
 
-    // =====================================================================================
-    // Celelalte flow-uri
-    // =====================================================================================
     @Test
     void addSavedApplication_whenFlowIsNotArval_shouldNotTouchTheMessageOrCallCki() {
         Map<CharSequence, CharSequence> properties = Map.of(APPLICATION, MESSAGE_APPLICATION);

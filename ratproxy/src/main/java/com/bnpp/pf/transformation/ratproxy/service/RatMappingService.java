@@ -38,19 +38,6 @@ import java.util.Objects;
 
 import static com.bnp.pf.transformation.commons.api.generalproxyobs.util.ProxyObsConstant.MEDIUM_RISK_OR_ALERTS_OR_ON_HOLD;
 
-/**
- * Cei trei pasi catre CloverLeaf: sanction, compliance si score. Fiecare intoarce false daca a esuat, dupa ce a pus
- * eroarea in context; niciunul nu arunca pentru o eroare de mapare sau a API-ului.
- *
- * Logica e cea din legacy (RatMappingService + RATProxyListener). Fata de cloud:
- *  - un rezultat de scor se adauga doar pentru clientii gasiti in aplicatie, ca in legacy (cloud: si pentru cei
- *    negasiti, pe un Customer gol);
- *  - fara deepClone-ul din legacy (decizia echipei, 11.12): maparea Loan lucreaza direct pe aplicatia din context,
- *    ca in cloud, deci applicantType si isDirector setate de setRelatedPersons raman si pe aplicatia salvata;
- *  - randul din check_loan_sanction se salveaza o singura data, cu response=false la eroare (legacy: response=false;
- *    cloud: a doua oara, din catch, si la erori din compliance sau score);
- *  - o eroare la serializarea Risk doar se logheaza, ca in legacy (cloud: eroare in context).
- */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -109,7 +96,6 @@ public class RatMappingService {
         boolean succeeded = true;
         Boolean response;
         try {
-            // TODO: de confirmat - "private use" merge pe endpointul de company (identic in legacy si cloud).
             response = ctx.getApplication().isCollateralIsPrivateUse()
                     ? cloverLeafApi.putComplianceCompanyWithHttpMessages(businessKey, loan)
                     : cloverLeafApi.putComplianceWithHttpMessages(businessKey, loan);
@@ -148,10 +134,6 @@ public class RatMappingService {
         return true;
     }
 
-    /**
-     * Pune fiecare rezultat pe clientul sau compania cu acelasi business key, ca sa ajunga la DES prin sed.
-     * Ca in legacy, un rezultat fara client sau companie potrivita nu se pune nicaieri.
-     */
     private void addRiskAssessment(ScoringResult scoringResult, Application application) {
         final List<Customer> customers = application.getLoan().getCustomers();
         final List<Organisation> companies = application.getLoan().getCompanies();
@@ -176,21 +158,15 @@ public class RatMappingService {
                         .findFirst()
                         .ifPresent(company -> company.setRiskAssessments(withRiskAssessment(company.getRiskAssessments(), riskAssessment)));
             }
-            // Legacy adauga rezultatul si pe application.getScoringResult(), dar acesta e inlocuit imediat
-            // de setScoringResult in getScoreResult, deci pasul nu avea efect si nu a fost pastrat.
         });
     }
 
-    /** FIX: lucreaza pe o copie, fiindca lista pusa de SCALMapper este imutabila (List.of); null devine lista noua. */
     private static List<RiskAssessment> withRiskAssessment(List<RiskAssessment> current, RiskAssessment riskAssessment) {
         List<RiskAssessment> updated = Objects.isNull(current) ? new ArrayList<>() : new ArrayList<>(current);
         updated.add(riskAssessment);
         return updated;
     }
 
-    /**
-     * @return null daca maparea a esuat; eroarea e deja in context
-     */
     private Loan applicationToRestLoan(ProxyContext ctx, boolean isSanction) {
         Application application = ctx.getApplication();
         final var loan = application.getLoan();
@@ -201,7 +177,6 @@ public class RatMappingService {
             return null;
         }
         try {
-            // Fara deepClone (decizia echipei): maparea schimba applicantType si isDirector direct pe aplicatie.
             return LoanMapping.map(application, isSanction);
         } catch (RuntimeException e) {
             String message = "Exception occurred while Loan Mapping " + e.getMessage();
@@ -259,7 +234,6 @@ public class RatMappingService {
             }
             boolean mediumRiskOrAlerts = applicantRisk != RiskLevel.LOW || applicant.getHasAlerts();
             classificationResults.put("MediumRiskOrAlerts", String.valueOf(mediumRiskOrAlerts));
-            // TODO: aici "on hold" se compara cu ApplicationStatus.ON_HOLD.getValue(), la legal entities cu "OnHold" (identic in legacy).
             classificationResults.put(MEDIUM_RISK_OR_ALERTS_OR_ON_HOLD, mediumRiskOrAlerts || ApplicationStatus.ON_HOLD.getValue().equals(risk.getLoanStatus()) ? "true" : "false");
 
             final var supplierData = customer.getSupplierData();
@@ -357,7 +331,6 @@ public class RatMappingService {
         return generalProxyObsDto;
     }
 
-    /** Ca in legacy: mesajul cu business key si flow ID; codul e statusul primit de la CloverLeaf, altfel 500. */
     private static void apiFailed(ProxyContext ctx, RuntimeException e) {
         String message = "RAT External API replied with error message for Business Key " + ctx.getBusinessKey()
                 + " and flow ID " + ctx.getFlowId() + ": message: " + StringUtils.defaultIfBlank(e.getMessage(), e.toString());

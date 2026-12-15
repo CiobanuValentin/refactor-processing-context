@@ -17,9 +17,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Comportamentul din legacy, acolo unde cloud-ul il schimbase (vezi javadoc-ul din LoanMapping).
- */
 class LoanMappingTest {
 
     private static Customer customerOf(Application application) {
@@ -138,7 +135,6 @@ class LoanMappingTest {
 
         LoanMapping.map(application, true);
 
-        // Legacy aplica regulile pentru orice HOLDER (cloud: doar cu legalStructure nevid).
         assertThat(customerOf(application).getApplicantType()).isEqualTo(ApplicantType.UNKNOWN.getApplicant());
     }
 
@@ -154,7 +150,6 @@ class LoanMappingTest {
         assertThat(loan.getScalAvailability()).isEqualTo("scal_unavailable");
     }
 
-    /** Neschimbat (identic in legacy si cloud): fara lista de clienti maparea crapa; vezi MIGRATION.md. */
     @Test
     void map_whenCustomersNull_shouldFailLikeLegacy() {
         Application application = ContextBuilder.application(null);

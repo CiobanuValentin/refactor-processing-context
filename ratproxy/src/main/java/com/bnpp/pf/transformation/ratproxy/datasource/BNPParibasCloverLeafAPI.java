@@ -3,10 +3,6 @@ package com.bnpp.pf.transformation.ratproxy.datasource;
 import com.bnpp.pf.transformation.ratproxy.datasource.model.Loan;
 import com.bnpp.pf.transformation.ratproxy.datasource.model.Risk;
 
-/**
- * Schimbat: metodele nu mai primesc CollectError / index / Signal / ProcessingContext.
- * La eroare arunca; RatMappingService pune eroarea in ProxyContext, o singura data.
- */
 public interface BNPParibasCloverLeafAPI {
 
     Risk getScoreWithHttpMessages(String applicationId);

@@ -18,10 +18,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Construieste ProxyContext din mesaj, ca in listener, si o aplicatie minima pe care LoanMapping o poate mapa.
- * TODO: importurile pentru Broker, Email, Employment, Address sunt presupuse (message.input, ca Customer).
- */
 public final class ContextBuilder {
     public static final String CORRELATION = "corr-123";
     public static final String PROXY_NAME = "RAT";
@@ -48,14 +44,12 @@ public final class ContextBuilder {
                 .build();
     }
 
-    /** Context dupa validare: aplicatia e deja pusa in context. */
     public static ProxyContext context(Application application) {
         ProxyContext ctx = ProxyContext.of(message(FLOW_ID, COMMAND, Map.of()), CORRELATION, PROXY_NAME);
         ctx.setApplication(application);
         return ctx;
     }
 
-    /** Aplicatie cu un client (CUSTOMER_KEY, co-holder, cu un loc de munca) si, optional, o companie HOLDER. */
     public static Application application(String holderLegalStructure) {
         Customer customer = customer(CUSTOMER_KEY);
 

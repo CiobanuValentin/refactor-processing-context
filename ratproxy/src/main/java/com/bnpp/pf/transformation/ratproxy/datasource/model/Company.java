@@ -19,10 +19,6 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-/**
- * Campuri neschimbate fata de cloud. validate() nu mai primeste CollectError: arunca, iar apelantul pune eroarea in ProxyContext.
- * Cloud loga "TotalAmountCurrency doesn't match..." (copiat din Loan) si arunca alt mesaj; acum logul si exceptia au acelasi mesaj.
- */
 @NoArgsConstructor
 @AllArgsConstructor
 @Data

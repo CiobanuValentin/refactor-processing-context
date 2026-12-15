@@ -22,9 +22,6 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
-/**
- * RestClient real legat de MockRestServiceServer: URL-uri, trim, validarile din legacy si erorile 4xx/5xx.
- */
 class BNPParibasCloverleafAPIImplTest {
 
     private static final String BASE_URL = "http://rat";

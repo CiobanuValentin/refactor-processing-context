@@ -18,7 +18,6 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-/** Campuri neschimbate fata de cloud. validate() nu mai primeste CollectError: arunca, iar apelantul pune eroarea in ProxyContext. */
 @AllArgsConstructor
 @NoArgsConstructor
 @Slf4j
@@ -55,7 +54,6 @@ public class Loan implements Serializable {
     // $companies
     @JsonProperty("companies")
     private List<Company> companies;
-
 
     // Validate the object. Throws ValidationException if validation fails.
     public void validate() {

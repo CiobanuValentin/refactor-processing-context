@@ -4,7 +4,6 @@ import com.bnp.pf.transformation.commons.api.generalproxyobs.builder.ProxyDtoBui
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-// Neschimbat. ProxyResultMapperConfig din common are nevoie de el.
 @Configuration
 public class ProxyDtoBuilderConfig {
 

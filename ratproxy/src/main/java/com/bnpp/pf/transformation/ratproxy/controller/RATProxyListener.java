@@ -19,10 +19,6 @@ import static com.bnp.pf.transformation.commons.api.generalproxyobs.util.ProxyOb
 import static com.bnp.pf.transformation.commons.api.generalproxyobs.util.ProxyObsConstant.KO;
 import static com.bnp.pf.transformation.commons.api.generalproxyobs.util.ProxyObsConstant.OK;
 
-/**
- * Rescris pe noul flux din common, ca la celelalte proxy-uri. Dispar ProcessingContext, CollectError,
- * GeneralNullOrEmptyCheckService, RatNullOrEmptyCheckService, ProcessingFailedException si kafka/KafkaPublisher.
- */
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -46,12 +42,10 @@ public class RATProxyListener {
     @Value("${proxy-name}")
     private String proxyName;
 
-    // Headerul de correlation nu mai e obligatoriu: lipsa lui e raportata de validator, nu de Spring.
     @KafkaListener(topics = "${kafka.consumers[0].topic}",
             containerFactory = "#{kafkaListenerContainerFactory['${kafka.consumers[0].topic}']}")
     public void consume(@Payload OrchestrationMessage orchestrationMessage,
                         @Header(name = CORRELATION_HEADER, required = false) String correlation) {
-        // Flow Arval NL: aplicatia nu vine pe mesaj, se ia cea salvata in bkrckiproxy (ca la sed). Nu arunca exceptii.
         arvalApplicationLoader.addSavedApplication(orchestrationMessage);
 
         ProxyContext ctx = ProxyContext.of(orchestrationMessage, correlation, proxyName);
@@ -62,11 +56,9 @@ public class RATProxyListener {
                 applicationService.updateApplicationStatus(ctx.getBusinessKey(), ctx.hasErrors() ? KO : OK);
             }
         } catch (RuntimeException e) {
-            // Ca in legacy, nu exista retry: orice exceptie din procesare inseamna status KO plus error.
             log.error("Unexpected error - correlation {}, flow id {}", correlation, ctx.getFlowId(), e);
             ctx.addUnexpectedError(e);
         }
-        // In afara try-ului: daca publicarea insasi esueaza, exceptia iese catre containerul Kafka.
         proxyResultPublisher.publish(ctx, statusTopic, errorTopic, version);
     }
 }

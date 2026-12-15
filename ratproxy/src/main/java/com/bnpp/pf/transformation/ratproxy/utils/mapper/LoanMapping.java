@@ -24,17 +24,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-/**
- * Maparea Application -> Loan pentru CloverLeaf, adusa inapoi la legacy acolo unde cloud-ul o schimbase:
- *  - genderTransform: gen lipsa -> log + null, ca in legacy (cloud: eroare in context si "");
- *  - email: clientul fara email trimite null, ca in legacy (cloud: Email cu adresa "");
- *  - endDate: getDate, ca in legacy (cloud: getDateForEmploymentEndDate, cu 0001-01-01 cand lipseste);
- *  - setRelatedPersons: regulile se aplica doar daca prima companie e HOLDER, ca in legacy (cloud: doar daca are
- *    legalStructure nevid). Fara companii nu mai crapa (legacy: NPE pe companies.size(); cloud: isNotEmpty, pastrat).
- * Neschimbat, desi arata a bug (identic in legacy si cloud): o aplicatie fara lista de clienti (customers null) da
- * NPE in map (getCustomers().stream()), deci eroare de mapare si KO, chiar daca are companii.
- * Nu mai primeste CollectError / Signal / index / ProcessingContext: o exceptie de mapare e prinsa in RatMappingService.
- */
 @Slf4j
 public class LoanMapping {
 

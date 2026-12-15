@@ -14,7 +14,6 @@ import org.springframework.security.oauth2.client.OAuth2AuthorizeRequest;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientManager;
 import org.springframework.web.client.RestClient;
 
-// Neschimbat. createRestClientWithOauth2 e pentru CloverLeaf; createRestClient (fara oauth2) e folosit de ProxyResultsFetcher.
 @Configuration
 @Slf4j
 @Data

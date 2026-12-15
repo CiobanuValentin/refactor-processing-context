@@ -7,7 +7,6 @@ import org.springframework.context.annotation.EnableAspectJAutoProxy;
 import org.springframework.data.jpa.repository.config.EnableJpaAuditing;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 
-// Neschimbat. Clasele din common-api nu sunt scanate (doar repo/entity); bean-urile lor sunt in config.
 @EnableAspectJAutoProxy(proxyTargetClass = true)
 @SpringBootApplication(scanBasePackages = {"org.springframework.util",
         "com.bnpp.pf.transformation.ratproxy"})

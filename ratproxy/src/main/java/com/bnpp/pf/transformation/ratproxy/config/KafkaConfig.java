@@ -8,11 +8,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.listener.DefaultErrorHandler;
 import org.springframework.util.backoff.FixedBackOff;
 
-/**
- * Ca la celelalte proxy-uri: doar reincercarile raman. Inainte, dupa reincercari, handlerul lua ProcessingContext din
- * ProcessingFailedException si publica semnalele de error din KafkaErrorCollector; acum listenerul raspunde singur
- * cu status KO plus error, iar aici ajunge doar o exceptie aparuta la publicare.
- */
 @Configuration
 @Slf4j
 public class KafkaConfig {

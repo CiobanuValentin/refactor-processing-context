@@ -4,7 +4,6 @@ import java.io.Serializable;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
-/** Neschimbat (nefolosit, nici in cloud). */
 public class Error implements Serializable {
 
     @JsonProperty("code")

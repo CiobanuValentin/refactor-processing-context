@@ -20,16 +20,6 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.Objects;
 
-/**
- * Schimbat:
- *  - fara PartialDataFetcher / CollectError: un raspuns 4xx/5xx arunca ResponseStatusException cu statusul primit,
- *    cu acelasi mesaj ca PartialDataFetcherPG.handleException (legacy: RestCallException cu statusul primit);
- *  - validarile din legacy (firstValidation) revin pe toate cele trei PUT-uri: applicationId gol, loan null,
- *    loan.validate(); in cloud doar putCompliance valida. getScore verifica din nou applicationId, ca in legacy;
- *  - toJson arunca la eroare (cloud: trimitea cererea cu body ""; legacy: cu body null);
- *  - cererea si raspunsul se logheaza la debug (cloud: info), ca la celelalte proxy-uri: contin date personale.
- * Ca in legacy si cloud: getScore si putComplianceCompany fac trim pe applicationId, putSanction si putCompliance nu.
- */
 @Component
 @Slf4j
 public class BNPParibasCloverleafAPIImpl implements BNPParibasCloverLeafAPI {

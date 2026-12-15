@@ -11,10 +11,6 @@ import static com.bnpp.pf.transformation.ratproxy.utils.mapper.LoanMapping.gende
 import static com.bnpp.pf.transformation.ratproxy.utils.mapper.LoanMapping.getDate;
 import static com.bnpp.pf.transformation.ratproxy.utils.mapper.LoanMapping.getValue;
 
-/**
- * Schimbat: nu mai primeste CollectError, Signal, index si ProcessingContext (genderTransform nu mai scrie erori).
- * Email-ul poate fi null, ca in legacy: clientul fara email trimite email null (in cloud: "" sau NPE).
- */
 @UtilityClass
 public class ApplicantBuilder {
 

@@ -24,7 +24,6 @@ class KafkaConfigTest {
         assertThat(config(1).errorHandler()).isNotNull();
     }
 
-    /** Fara reincercari ramase, handlerul doar logheaza si considera mesajul tratat (nu mai publica nimic). */
     @Test
     void errorHandler_whenRetriesExhausted_shouldRecoverByLoggingOnly() {
         DefaultErrorHandler errorHandler = config(0).errorHandler();

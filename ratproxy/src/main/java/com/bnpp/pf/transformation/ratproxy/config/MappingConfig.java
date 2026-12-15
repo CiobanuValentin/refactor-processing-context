@@ -9,10 +9,6 @@ import org.modelmapper.convention.MatchingStrategies;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/**
- * Neschimbat fata de cloud: entitatile -> GeneralProxyObsDto, cu campurile celorlalte proxy-uri sarite.
- * Directia GeneralProxyObsDto -> entitate (la salvare) merge pe potrivirea LOOSE, ca inainte.
- */
 @Configuration
 public class MappingConfig {
 
