@@ -31,7 +31,7 @@ Codul are aceeași structură de pachete ca în cloud și se copiază fișier cu
 | `config/PartialDataFetcherConfig` | **înlocuit**: `ProxySourceProperties`, `ProxyResultsFetcher`, `ApplicationAggregator` din common + `@Import(ProxyResultMapperConfig)`; același `createRestClient` fără OAuth2 |
 | `config/ProxyDtoBuilderConfig` | neschimbat (cerut de `ProxyResultMapperConfig`) |
 | `config/ProxyObsBeansConfig` | **nou**: `ProxyContextValidator`, `KafkaPublisher`, `ProxyResultPublisher` din common |
-| `controller/RatController` | neschimbat (`GET /ping`) |
+| `controller/RatController` | `GET /ping` neschimbat; **nou (16.12)**: `GET /application?businessKey=` întoarce JSON-ul aplicației salvate de rat (404 / 400), pentru sed, care nu mai agregă (decizia lui Victor) |
 | `controller/RATProxyListener` | **înlocuit**: fluxul nou (secțiunea 2) |
 | `datasource/BNPParibasCloverLeafAPI` | **schimbat**: metodele primesc doar `applicationId` și `Loan` |
 | `datasource/BNPParibasCloverleafAPIImpl` | **schimbat**: fără `PartialDataFetcher` / `CollectError`; validările din legacy pe toate PUT-urile; erorile aruncă `ResponseStatusException` cu statusul primit; request/response la `debug` |

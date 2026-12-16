@@ -22,7 +22,7 @@ import com.bnp.pf.transformation.commons.api.generalproxyobs.dto.ProxyContext;
 import com.bnp.pf.transformation.commons.api.generalproxyobs.service.ApplicationService;
 import com.bnp.pf.transformation.commons.api.generalproxyobs.service.ProxyContextValidator;
 import com.bnp.pf.transformation.commons.api.generalproxyobs.service.ProxyResultPublisher;
-import com.bnpp.pf.transformation.sedproxy.service.ArvalApplicationLoader;
+import com.bnpp.pf.transformation.sedproxy.service.SavedApplicationLoader;
 import com.bnpp.pf.transformation.sedproxy.service.ArvalSedDataService;
 import com.bnpp.pf.transformation.sedproxy.service.SedProcessingService;
 
@@ -33,7 +33,7 @@ public class SedProxyListener {
 
     private static final String DATA_KEY = "data";
 
-    private final ArvalApplicationLoader arvalApplicationLoader;
+    private final SavedApplicationLoader savedApplicationLoader;
     private final ProxyContextValidator proxyContextValidator;
     private final SedProcessingService sedProcessingService;
     private final ArvalSedDataService arvalSedDataService;
@@ -59,8 +59,8 @@ public class SedProxyListener {
             containerFactory = "#{kafkaListenerContainerFactory['${kafka.consumers[0].topic}']}")
     public void consume(@Payload OrchestrationMessage orchestrationMessage,
                         @Header(name = CORRELATION_HEADER, required = false) String correlation) {
-        // Flow Arval NL: aplicatia nu vine pe mesaj, se ia cea salvata in bkrckiproxy. Nu arunca exceptii.
-        arvalApplicationLoader.addSavedApplication(orchestrationMessage);
+        // Aplicatia e cea salvata de ratproxy (deja agregata) sau, pe flow Arval NL, de bkrckiproxy. Nu arunca exceptii.
+        savedApplicationLoader.addSavedApplication(orchestrationMessage);
 
         ProxyContext ctx = ProxyContext.of(orchestrationMessage, correlation, proxyName);
         log.info("Received orchestration message - correlation {}, flow id {}", correlation, ctx.getFlowId());

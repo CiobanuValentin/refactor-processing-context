@@ -39,20 +39,33 @@ Confirmat din cloud (14.12): `bkrcki.root-url` există în yml, iar `RestClientC
 5. `RestExternalService`: scheletul are aceeași formă (doi clienți, `sed-backend.path`), plus cele două corecții (5xx nu mai e parsat ca răspuns; cererea neserializabilă nu mai pleacă goală).
 6. Pe Arval pleacă `scope=sed_data` fără `data`.
 
-## Întrebări deschise (16.12)
+## Decizii (Victor, 16.12)
 
-1. **`data` pentru Arval (`scope=sed_data`): rezolvat 16.12**, fără schimbări în common. `service/ArvalSedDataService` construiește lista din rândurile `CHECK_EXPERTISE` (`CheckExpertiseRepository.findAllByBusinessKeyAndFlowIdOrderByCreationDesc`, metodă nouă) în forma citită de Arval (`reference/cloud/sedproxy/arval-and-db.md`); listenerul o trimite doar la OK. De confirmat doar numele câmpurilor din `desservicev1.ExpertiseData` / `ExpertiseInformation` / `MapItem` și un test cap la cap cu Arval.
-2. **`rat.compliance`**. Legacy îl folosește în cererea DES (`AMLScoreCote`, `AMLScoreLevel`, `AMLScoreResult` pentru Debt / DebtPartn / CoSign / CoSignPartn) și în output (`scoringResult`). În cloud nu are sursă: `ApplicationBuilderPG` nu cere nimic de la rat, yml-ul sed nu are secțiune rat, rat (și cel migrat) nu are niciun GET. Variante: (a) GET în rat cu rândurile `CHECK_LOAN_COMPLIANCE` + mapper în sed; (b) rămâne ca în cloud (AML gol); (c) altă cale stabilită de echipă.
-3. **Agregarea pe flow Arval**. Legacy agrega doar pe Arval; cloud doar pe non-Arval; scheletul pe toate. Depinde dacă proxy-urile sursă rulează pe flow-urile Arval cu același `businessKey` + `flowId`.
-4. **`Signal.businessKey` pe mesajul de la Camunda** pe flow Arval: loader-ul îl folosește ca să ceară aplicația de la cki. Presupunere neconfirmată (aceeași ca la cki).
-5. **Diferențele de mapare cloud față de legacy** (`_REST`, `headerMap`, `rawResult` curățat, `AMDOWPCASH`, `HousingStatus` 07, `SBI_INDUSTRY_CODE`, event indicator până la 25, câmpurile `DB_*`): se păstrează ca în cloud? Nu pot compara complet fără restul din legacy.
-6. **Cele două corecții față de cloud** din `SedProcessorService` (toate risk assessment-urile ajung în output; o singură eroare la `isError()`) și cele din `RestExternalService` (5xx = eroare; cerere neserializabilă nu pleacă goală): schimbă ce pleacă pe status și pe error față de cloud-ul de azi. De confirmat că sunt dorite.
-7. **`bkrvis.credit-endpoint`** e `/getVisEntity`; vis migrat expune `/getVisEntities`. De schimbat în toate profilele la migrare; la fel, toate sursele trebuie să fie pe endpointurile cu listă înainte de sed.
-8. **Cod suspect în cloud `addLoanBKRResultHouseholds`** (de păstrat sau reparat?): cast `(Integer)` pe `TotalLoanAmount` (excepție dacă vine alt tip numeric), `NullPointerException` pe `getResultType()` / `getClassificationInstrumentCode()` `null`, `break` în loc de `continue` când lipsește household-ul pentru Holder.
+1. **Sed nu mai agregă.** Rat agregă cele 6 proxy-uri (fără deep clone), salvează aplicația și o expune printr-un endpoint; sed ia aplicația de acolo și lucrează cu ea. Așa ajunge și `rat.compliance` la sed (e pe aplicația salvată de rat).
+2. **Flow Arval**: participă doar cki, arval și sed; sed ia aplicația din cki.
+3. **`_REST`** la `expertiseName` și `country` rămâne (în non-prod e necesar pentru un răspuns valid de la DES).
 
-## Poze necesare (fără teste)
+Implementat (necompilat):
 
-1. **common-api, pachetul `desservicev1`**: `ExpertiseData`, `ExpertiseInformation`, `MapItem` (doar câmpurile), ca să confirm forma lui `data`.
-2. **legacy `SedMappingService`**: liniile 304-334, 375-405 și de la 446 până la final.
-3. **cloud sedproxy `pom.xml`**.
-4. **cloud ratproxy** (doar dacă se alege GET în rat): `CheckLoanComplianceEntity` și unde se salvează rezultatul compliance.
+- `service/SavedApplicationLoader` (înlocuiește `ArvalApplicationLoader` din sed): înainte de `ProxyContext.of`, ia aplicația după `Signal.businessKey` din rat (`rat.root-url` + `/application`) sau, pe Arval, din cki (`bkrcki.root-url` + `/application`) și o pune pe mesaj. Dacă nu o poate lua, scoate aplicația de pe mesaj: validatorul răspunde KO „application not found", ca `APP_NOT_FOUND` din legacy.
+- `SedProcessingService` fără `ApplicationAggregator`.
+- **rat**: `GET /application?businessKey=` în `RatController` (JSON-ul salvat; 404 / 400), cu teste.
+- De șters din sed la copiere: `builder/ApplicationBuilderPG`, `config/proxy/*MapperConfig`, `PartialDataFetcherConfig`, `ProxyDtoBuilderConfig`, `CollectErrorConfig`, `GeneralNullOrEmptyCheckServiceConfig`, `kafka/KafkaPublisher`, `SedNullOrEmptyCheckService`. `RestClientConfig.createRestClient()` rămâne (îl folosește loader-ul).
+- yml sed: trebuie **`rat.root-url`** (nou); secțiunile `dnb`, `scal`, `rvdr`, `bkreva`, `bkrvis` și `bkrcki.endpoint` nu mai sunt citite.
+
+## Întrebări deschise (16.12, după decizii)
+
+1. **Rat salvează aplicația doar la succes și doar prima dată.** `IntegrityCheckService` din rat cheamă `saveApplicationRequest` la final, după sanction / compliance / score; la KO nu salvează (sed primește 404 → KO, corect). Dar `saveApplicationRequest` din common **nu rescrie JSON-ul dacă există deja un rând** pentru business key: la a doua rulare a aceluiași business key, sed primește aplicația veche. De confirmat că un business key trece o singură dată prin rat, altfel trebuie rescris JSON-ul (schimbare în common sau salvare proprie în rat).
+2. **`Signal.businessKey`** pe mesajul de pe topicul sed: acum sed depinde de el pe **toate** flow-urile (legacy îl folosea la fel). De confirmat în log că vine completat.
+3. **Corecțiile față de cloud** din `SedProcessorService` și `RestExternalService` (toate risk assessment-urile în output; o singură eroare la `isError()`; 5xx = eroare; cerere neserializabilă nu pleacă goală): de confirmat că rămân.
+4. **Portul / URL-ul rat** pentru `rat.root-url` în profilele sed.
+5. **Test cap la cap cu Arval** pentru `data` (`sed_data`) și ordinea de deploy: cki și rat cu `/application` înaintea sed.
+
+Închise 16.12: `rat.compliance` (vine pe aplicația din rat), agregarea pe Arval (nu se face), diferențele de mapare (logica din cloud e cea din legacy, vezi `reference/legacy/sedproxy/SedMappingService-rest.md`), `addLoanBKRResultHouseholds` (identic în legacy, se păstrează), forma lui `data` (`desservicev1` confirmat), endpointurile cu listă (sed nu mai citește sursele).
+
+## Poze necesare
+
+Pentru cod nu mai e nevoie de nimic. Rămân doar:
+
+1. **Testele existente din sed** (lista din `src/test` și clasele), ca să scriu testele noi în același stil.
+2. Cloud `SedMappingService` e transcris pe bucăți; clasa nu se schimbă la migrare (doar apelanții), deci nu trebuie retrimisă.
