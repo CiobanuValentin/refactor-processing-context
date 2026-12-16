@@ -18,8 +18,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import lombok.extern.slf4j.Slf4j;
 
-import com.bnpp.pf.transformation.sedproxy.model.ExpertiseData;
-import com.bnpp.pf.transformation.sedproxy.model.ExpertiseReturn;
+import com.bnpp.pf.transformation.sedproxy.dto.restdto.request.ExpertiseData;
+import com.bnpp.pf.transformation.sedproxy.dto.restdto.response.ExpertiseReturn;
 
 @Slf4j
 @Service

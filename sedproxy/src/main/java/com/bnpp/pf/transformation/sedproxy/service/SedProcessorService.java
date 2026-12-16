@@ -24,8 +24,8 @@ import com.bnpp.pf.transformation.sedproxy.client.RestExternalService;
 import com.bnpp.pf.transformation.sedproxy.dto.BnpOutputMessageDto;
 import com.bnpp.pf.transformation.sedproxy.entity.BnpOutputMessageEntity;
 import com.bnpp.pf.transformation.sedproxy.entity.CheckExpertiseEntity;
-import com.bnpp.pf.transformation.sedproxy.model.ExpertiseData;
-import com.bnpp.pf.transformation.sedproxy.model.ExpertiseReturn;
+import com.bnpp.pf.transformation.sedproxy.dto.restdto.request.ExpertiseData;
+import com.bnpp.pf.transformation.sedproxy.dto.restdto.response.ExpertiseReturn;
 import com.bnpp.pf.transformation.sedproxy.repository.BnpOutputMessageRepository;
 import com.bnpp.pf.transformation.sedproxy.repository.CheckExpertiseRepository;
 
@@ -142,11 +142,12 @@ public class SedProcessorService {
         }
     }
 
-    // TODO: conditia din poza e taiata dupa getOrganisation() - copiaz-o intreaga din metoda actuala.
     private boolean areParametersProvided(Application application) {
         var sedParameters = application.getSedParameters();
         return sedParameters != null && !(StringUtils.isEmpty(sedParameters.getApplication())
                 || StringUtils.isEmpty(sedParameters.getCountry())
-                || StringUtils.isEmpty(sedParameters.getOrganisation()));
+                || StringUtils.isEmpty(sedParameters.getOrganisation())
+                || StringUtils.isEmpty(sedParameters.getExpertiseName())
+                || StringUtils.isEmpty(sedParameters.getBusinessUnit()));
     }
 }
