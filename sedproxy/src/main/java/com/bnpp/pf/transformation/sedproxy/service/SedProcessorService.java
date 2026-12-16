@@ -11,15 +11,14 @@ import com.google.gson.Gson;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-// TODO: importurile pentru dto-uri, entitati, repository-uri si model sunt presupuse - pastreaza-le pe cele actuale.
 import com.bnp.pf.transformation.commons.api.generalproxyobs.builder.gson.GsonInstance;
 import com.bnp.pf.transformation.commons.api.generalproxyobs.dto.GeneralProxyObsDto;
 import com.bnp.pf.transformation.commons.api.generalproxyobs.dto.ProxyContext;
 import com.bnp.pf.transformation.commons.api.message.input.Application;
-import com.bnp.pf.transformation.commons.api.model.Customer;
-import com.bnp.pf.transformation.commons.api.model.Organisation;
-import com.bnp.pf.transformation.commons.api.model.RiskAssessment;
-import com.bnp.pf.transformation.commons.api.model.ScoringResult;
+import com.bnp.pf.transformation.commons.api.message.input.Customer;
+import com.bnp.pf.transformation.commons.api.message.input.Organisation;
+import com.bnp.pf.transformation.commons.api.message.RiskAssessment;
+import com.bnp.pf.transformation.commons.api.message.output.ScoringResult;
 import com.bnpp.pf.transformation.sedproxy.client.RestExternalService;
 import com.bnpp.pf.transformation.sedproxy.dto.BnpOutputMessageDto;
 import com.bnpp.pf.transformation.sedproxy.entity.BnpOutputMessageEntity;

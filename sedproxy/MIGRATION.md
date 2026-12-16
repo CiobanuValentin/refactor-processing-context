@@ -41,7 +41,7 @@ Confirmat din cloud (14.12): `bkrcki.root-url` există în yml, iar `RestClientC
 
 ## Întrebări deschise (16.12)
 
-1. **`data` pentru Arval (`scope=sed_data`)**. Arval așteaptă `List<CheckSedExpertiseDto>`. În common, `CheckSedExpertiseDto` are `Expertise request` + `ExpertiseReturn response`, nu e folosit nicăieri și nu există `buildCheckSedExpertiseDto`. Sed (cloud) salvează în `expertiseRequestJson` un `ExpertiseData` (DTO-ul REST), nu un `Expertise`. Deci forma JSON-ului nu e garantat aceeași. Fără schimbări în common, sed își construiește singur lista din rândurile `CHECK_EXPERTISE` (trebuie `findAllByBusinessKeyAndFlowIdOrderByCreationDesc` în `CheckExpertiseRepository`), dar trebuie văzut exact ce deserializează Arval.
+1. **`data` pentru Arval (`scope=sed_data`): rezolvat 16.12**, fără schimbări în common. `service/ArvalSedDataService` construiește lista din rândurile `CHECK_EXPERTISE` (`CheckExpertiseRepository.findAllByBusinessKeyAndFlowIdOrderByCreationDesc`, metodă nouă) în forma citită de Arval (`reference/cloud/sedproxy/arval-and-db.md`); listenerul o trimite doar la OK. De confirmat doar numele câmpurilor din `desservicev1.ExpertiseData` / `ExpertiseInformation` / `MapItem` și un test cap la cap cu Arval.
 2. **`rat.compliance`**. Legacy îl folosește în cererea DES (`AMLScoreCote`, `AMLScoreLevel`, `AMLScoreResult` pentru Debt / DebtPartn / CoSign / CoSignPartn) și în output (`scoringResult`). În cloud nu are sursă: `ApplicationBuilderPG` nu cere nimic de la rat, yml-ul sed nu are secțiune rat, rat (și cel migrat) nu are niciun GET. Variante: (a) GET în rat cu rândurile `CHECK_LOAN_COMPLIANCE` + mapper în sed; (b) rămâne ca în cloud (AML gol); (c) altă cale stabilită de echipă.
 3. **Agregarea pe flow Arval**. Legacy agrega doar pe Arval; cloud doar pe non-Arval; scheletul pe toate. Depinde dacă proxy-urile sursă rulează pe flow-urile Arval cu același `businessKey` + `flowId`.
 4. **`Signal.businessKey` pe mesajul de la Camunda** pe flow Arval: loader-ul îl folosește ca să ceară aplicația de la cki. Presupunere neconfirmată (aceeași ca la cki).
@@ -52,10 +52,7 @@ Confirmat din cloud (14.12): `bkrcki.root-url` există în yml, iar `RestClientC
 
 ## Poze necesare (fără teste)
 
-1. **arvalnl**: `CheckSedExpertiseDto` din Arval (cu importuri) și clasele `Expertise` / `ExpertiseData` / `ExpertiseReturn` pe care le folosește; `persistSedData`.
-2. **common-api**: `CheckSedExpertiseDto` cu importurile desfăcute, `RequestAndResponseBase`, și `Expertise` + `ExpertiseReturn` din common.
-3. **cloud sedproxy**: `SedMappingService` liniile 1-75 (importuri și constante) și `getApplicationStatus`; `MapItem` și `ExpertiseReturn` cu importurile desfăcute; `pom.xml`; `db.changelog-master.xml` + cele două scripturi de creare (pentru repository-ul nou).
-4. **legacy `SedMappingService`**: liniile 304-334, 375-405 și de la 446 până la final.
-5. **cloud ratproxy** (doar dacă se alege varianta cu GET în rat): `CheckLoanComplianceEntity` și unde se salvează rezultatul compliance.
-
-Transcrise 16.12: `reference/cloud/sedproxy/model.md`, `SedMappingService-part3.java`.
+1. **common-api, pachetul `desservicev1`**: `ExpertiseData`, `ExpertiseInformation`, `MapItem` (doar câmpurile), ca să confirm forma lui `data`.
+2. **legacy `SedMappingService`**: liniile 304-334, 375-405 și de la 446 până la final.
+3. **cloud sedproxy `pom.xml`**.
+4. **cloud ratproxy** (doar dacă se alege GET în rat): `CheckLoanComplianceEntity` și unde se salvează rezultatul compliance.
