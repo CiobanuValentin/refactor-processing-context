@@ -12,6 +12,7 @@ import com.bnpp.pf.transformation.ratproxy.datasource.model.Applicant;
 import com.bnpp.pf.transformation.ratproxy.datasource.model.Loan;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -86,10 +87,16 @@ class LoanMappingTest {
     }
 
     @Test
-    void map_whenEmploymentHasNoEndDate_shouldSendNullLikeLegacy() {
+    void getDate_whenDateIsNull_shouldReturnNullLikeLegacy() {
+        assertThat(LoanMapping.getDate(null)).isNull();
+    }
+
+    @Test
+    void map_whenEmploymentEndDateIsNotSet_shouldSendTheDefaultOfEmployment() {
         Application application = ContextBuilder.application(null);
 
-        assertThat(LoanMapping.map(application, true).getApplicants().get(0).getProfessions().get(0).getEndDate()).isNull();
+        assertThat(LoanMapping.map(application, true).getApplicants().get(0).getProfessions().get(0).getEndDate())
+                .isEqualTo(LocalDate.of(1, 1, 1));
     }
 
     @Test

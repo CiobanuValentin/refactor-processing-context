@@ -1,7 +1,6 @@
 package com.bnpp.pf.transformation.ratproxy.service;
 
 import com.bnp.pf.transformation.commons.api.error.Error;
-import com.bnp.pf.transformation.commons.api.generalproxyobs.builder.gson.GsonInstance;
 import com.bnp.pf.transformation.commons.api.generalproxyobs.dto.ProxyContext;
 import com.bnp.pf.transformation.commons.api.message.ApplicationStatus;
 import com.bnp.pf.transformation.commons.api.message.RiskAssessment;
@@ -11,6 +10,7 @@ import com.bnp.pf.transformation.commons.api.message.input.Application;
 import com.bnp.pf.transformation.commons.api.message.input.Customer;
 import com.bnpp.pf.transformation.ratproxy.builder.ContextBuilder;
 import com.bnpp.pf.transformation.ratproxy.config.MappingConfig;
+import com.bnpp.pf.transformation.ratproxy.config.gson.GsonConfig;
 import com.bnpp.pf.transformation.ratproxy.config.ObjectMapperConfig;
 import com.bnpp.pf.transformation.ratproxy.datasource.BNPParibasCloverLeafAPI;
 import com.bnpp.pf.transformation.ratproxy.datasource.model.ApplicantScore;
@@ -63,7 +63,7 @@ class RatMappingServiceTest {
     @BeforeEach
     void setUp() {
         ratMappingService = new RatMappingService(cloverLeafApi, loanComplianceRepository, checkLoanSanctionRepo,
-                new ObjectMapperConfig().objectMapper(), new MappingConfig().modelMapper(), GsonInstance.createGson());
+                new ObjectMapperConfig().objectMapper(), new MappingConfig().modelMapper(), new GsonConfig().gson());
         application = ContextBuilder.application("BV");
         ctx = ContextBuilder.context(application);
     }

@@ -24,7 +24,7 @@ Codul are aceeași structură de pachete ca în cloud și se copiază fișier cu
 | `config/ApplicationServiceConfig` | neschimbat |
 | `config/CollectErrorConfig` | **șters** |
 | `config/GeneralNullOrEmptyCheckServiceConfig` | **șters** |
-| `config/GsonConfig` | **nou**, ca la dnb/scal: `Gson` ca bean (înainte `GsonInstance.createGson()` în fiecare serviciu) |
+| `config/gson/GsonConfig`, `config/gson/LocalDateTypeAdapter` | **noi**, după modelul scal (`config/gson`, `InstantTypeAdapter`): `Gson` ca bean (înainte `GsonInstance.createGson()` în fiecare serviciu), plus adaptorul pentru `LocalDate`: fără el `toJson(loan)` pentru `request_loan_json` crapă pe Java 17 (`LocalDate#year` inaccesibil; găsit de build pe 17.12) |
 | `config/KafkaConfig` | **înlocuit**: `errorHandler` doar cu reîncercări și log, ca la celelalte proxy-uri |
 | `config/MappingConfig` | neschimbat (entități ↔ `GeneralProxyObsDto`) |
 | `config/ObjectMapperConfig` | neschimbat (numele metodei bean presupus; nu se vedea în poze) |
@@ -98,7 +98,7 @@ Sursele, în ordinea din legacy: SCAL person, SCAL person initial, SCAL entity, 
 | Maparea `Loan` schimbă `applicantType` / `isDirector` | pe aplicație, dar se salva o clonă (`deepClone`) | pe aplicația salvată | pe aplicația salvată, ca în cloud — fără deepClone, decizia echipei (11.12) |
 | Gen lipsă | log, `gender` null | eroare în context, `""` → KO | log, null (legacy) |
 | Client fără email | `email` null | `""` (Email cu adresă goală) | null (legacy) |
-| Loc de muncă fără dată de final | `endDate` null | `0001-01-01` | null (legacy); în swagger `end_date` nu e obligatoriu |
+| Loc de muncă fără dată de final | `endDate` null | `0001-01-01` | null doar dacă data e null explicit; `Employment` din common are implicit `0001-01-01`, deci o dată lipsă din JSON pleacă `0001-01-01` și în legacy, și în cloud, și acum (văzut în build pe 17.12) |
 | `setRelatedPersons` | regulile pentru orice prima companie HOLDER; NPE fără companii | doar dacă HOLDER-ul are `legalStructure` nevid | legacy, fără NPE la companii lipsă |
 | Validarea loan-ului înainte de PUT | sanction și compliance (`firstValidation`) | doar compliance | sanction, compliance, compliance company |
 | Eroare CloverLeaf | KO cu error; rând sanction cu `response=false` | error, rând sanction salvat a doua oară (și la erori din compliance/score), apoi `RestClientException` | KO cu error (cod = statusul primit, altfel 500); un singur rând, `response=false` |
