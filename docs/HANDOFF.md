@@ -65,7 +65,7 @@ Rescris de la zero pe noul common, cu teste (`dnbproxy/` + `MIGRATION.md`, pozel
 
 ### ratproxy
 
-Scris complet pe noul common, cu teste (`ratproxy/` + `MIGRATION.md`, pozele din 14.12). Agregator: `ApplicationAggregator` din common în loc de `ApplicationBuilderPG`. Logica readusă la legacy acolo unde cloud-ul era greșit (scor doar pentru clienții găsiți, un singur rând de sanction); fără deepClone (decizia echipei, 11.12). Flow Arval NL: `ArvalApplicationLoader` ca la sed (aplicația din bkrckiproxy). `pom.xml` după modelul dnb (15.12). Entitățile, repository-urile, scripturile DB și OAuth2 rămân neschimbate. De confirmat: compliance (nu era apelat în legacy).
+Scris complet pe noul common, cu teste (`ratproxy/` + `MIGRATION.md`, pozele din 14.12). Agregator: `ApplicationAggregator` din common în loc de `ApplicationBuilderPG`. Logica readusă la legacy acolo unde cloud-ul era greșit (scor doar pentru clienții găsiți, un singur rând de sanction); fără deepClone (decizia echipei, 11.12). Fără flow Arval (rat nu e pe Arval, confirmat 17.12). `pom.xml` după modelul dnb (15.12). Entitățile, repository-urile, scripturile DB și OAuth2 rămân neschimbate. De confirmat: compliance (nu era apelat în legacy).
 
 ### sed
 

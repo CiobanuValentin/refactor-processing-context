@@ -7,7 +7,6 @@ import com.bnp.pf.transformation.commons.api.generalproxyobs.service.ProxyContex
 import com.bnp.pf.transformation.commons.api.generalproxyobs.service.ProxyResultPublisher;
 import com.bnp.pf.transformation.orchestrator.avro.OrchestrationMessage;
 import com.bnpp.pf.transformation.ratproxy.builder.ContextBuilder;
-import com.bnpp.pf.transformation.ratproxy.service.ArvalApplicationLoader;
 import com.bnpp.pf.transformation.ratproxy.service.IntegrityCheckService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -47,8 +46,6 @@ class RATProxyListenerTest {
     private static final String OK = "OK";
     private static final String KO = "KO";
 
-    @Mock
-    private ArvalApplicationLoader arvalApplicationLoader;
     @Spy
     private ProxyContextValidator proxyContextValidator = new ProxyContextValidator();
     @Mock
@@ -86,8 +83,7 @@ class RATProxyListenerTest {
         ratProxyListener.consume(message, CORRELATION);
 
         ProxyContext ctx = published();
-        InOrder inOrder = inOrder(arvalApplicationLoader, proxyContextValidator, integrityCheckService, applicationService, proxyResultPublisher);
-        inOrder.verify(arvalApplicationLoader).addSavedApplication(message);
+        InOrder inOrder = inOrder(proxyContextValidator, integrityCheckService, applicationService, proxyResultPublisher);
         inOrder.verify(proxyContextValidator).validate(ctx);
         inOrder.verify(integrityCheckService).loanCheckProcess(ctx);
         inOrder.verify(applicationService).updateApplicationStatus(BUSINESS_KEY, OK);

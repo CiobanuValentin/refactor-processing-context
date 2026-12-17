@@ -5,7 +5,6 @@ import com.bnp.pf.transformation.commons.api.generalproxyobs.service.Application
 import com.bnp.pf.transformation.commons.api.generalproxyobs.service.ProxyContextValidator;
 import com.bnp.pf.transformation.commons.api.generalproxyobs.service.ProxyResultPublisher;
 import com.bnp.pf.transformation.orchestrator.avro.OrchestrationMessage;
-import com.bnpp.pf.transformation.ratproxy.service.ArvalApplicationLoader;
 import com.bnpp.pf.transformation.ratproxy.service.IntegrityCheckService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,7 +23,6 @@ import static com.bnp.pf.transformation.commons.api.generalproxyobs.util.ProxyOb
 @RequiredArgsConstructor
 public class RATProxyListener {
 
-    private final ArvalApplicationLoader arvalApplicationLoader;
     private final ProxyContextValidator proxyContextValidator;
     private final IntegrityCheckService integrityCheckService;
     private final ApplicationService applicationService;
@@ -46,8 +44,6 @@ public class RATProxyListener {
             containerFactory = "#{kafkaListenerContainerFactory['${kafka.consumers[0].topic}']}")
     public void consume(@Payload OrchestrationMessage orchestrationMessage,
                         @Header(name = CORRELATION_HEADER, required = false) String correlation) {
-        arvalApplicationLoader.addSavedApplication(orchestrationMessage);
-
         ProxyContext ctx = ProxyContext.of(orchestrationMessage, correlation, proxyName);
         log.info("Received signal from Camunda - correlation {}, flow id {}", correlation, ctx.getFlowId());
         try {

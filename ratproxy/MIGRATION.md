@@ -41,7 +41,6 @@ Codul are aceeași structură de pachete ca în cloud și se copiază fișier cu
 | `repository/CheckLoanComplianceRepository`, `CheckLoanSanctionRepository` | neschimbat |
 | `service/RatNullOrEmptyCheckService` | **șters**, înlocuit de `IntegrityCheckService` |
 | `service/IntegrityCheckService` | **nou**: pașii rat, fără stare pe bean |
-| `service/ArvalApplicationLoader` | **nou**, aceeași clasă ca în sed: pe flow-urile Arval NL pune pe mesaj aplicația salvată în bkrckiproxy (`GET bkrcki.root-url + /application?businessKey=`), înainte de `ProxyContext.of` |
 | `service/RatMappingService` | **schimbat**: `ProxyContext`; logica din legacy (secțiunea 3) |
 | `utils/mapper/LoanMapping` | **schimbat**: fără `CollectError`; comportamentul din legacy (secțiunea 3) |
 | `utils/StringPatternUtils` | neschimbat |
@@ -54,12 +53,11 @@ Codul are aceeași structură de pachete ca în cloud și se copiază fișier cu
 | Fișier | Ce testează |
 |---|---|
 | `builder/ContextBuilder` | `ProxyContext` din mesaj și o aplicație minimă mapabilă |
-| `controller/RATProxyListenerTest` | fluxul listenerului: loader Arval, validare, KO/OK, excepții, publish |
+| `controller/RATProxyListenerTest` | fluxul listenerului: validare, KO/OK, excepții, publish |
 | `controller/RatControllerTest` | `/ping` |
 | `config/KafkaConfigTest`, `ProxyObsBeansConfigTest`, `MappingConfigTest` | bean-urile și maparea entitate ↔ dto |
 | `datasource/BNPParibasCloverleafAPIImplTest` | URL-uri, trim, validări, erori 4xx/5xx (`MockRestServiceServer`) |
 | `service/IntegrityCheckServiceTest` | ordinea pașilor și oprirea la primul pas eșuat |
-| `service/ArvalApplicationLoaderTest` | aplicația din cki pusă pe mesaj doar pe Arval NL; 404 / cki căzut / fără business key lasă mesajul neatins |
 | `service/RatMappingServiceTest` | sanction, compliance, score, rândurile salvate, erorile |
 | `utils/mapper/LoanMappingTest` | maparea, cu comportamentul din legacy |
 
@@ -67,7 +65,6 @@ Codul are aceeași structură de pachete ca în cloud și se copiază fișier cu
 
 ```
 Kafka ──► RATProxyListener.consume(message, correlation)
-  0. ArvalApplicationLoader.addSavedApplication(message)   (doar Arval NL; nu aruncă)
   1. ctx = ProxyContext.of(message, correlation, proxyName)
   2. ProxyContextValidator.validate(ctx)                          ── false ─┐
   3. IntegrityCheckService.loanCheckProcess(ctx)                            │
@@ -106,7 +103,7 @@ Sursele, în ordinea din legacy: SCAL person, SCAL person initial, SCAL entity, 
 | `toJson(loan)` eșuat | body null | body `""` | excepție → KO |
 | Lista de risk assessment-uri imutabilă (de la SCAL) | - | `UnsupportedOperationException` | copie (`FIX`) |
 | Compliance | **nu era apelat** | apelat dacă `skipCommand` nu conține `rat.compliance` | ca în cloud (`PUT /compliance/{application_id}` e în swagger) — **de confirmat** |
-| Flow Arval NL | - | aplicația nu vine pe mesaj → KO „application not found” | aplicația salvată în cki, ca la sed; fără status către Arval (nu există scope pentru rat) |
+| Flow Arval NL | - | - | rat nu e apelat pe flow-ul Arval (confirmat de echipă, 17.12); nu există loader Arval |
 | `rat.compliance` în `skipCommand` | - | sare compliance, score și salvarea aplicației | sare compliance și score; salvează (`FIX`) |
 | Request/response CloverLeaf în log | info | info | debug |
 
@@ -122,7 +119,7 @@ Sursele, în ordinea din legacy: SCAL person, SCAL person initial, SCAL entity, 
 ## 5. De confirmat
 
 1. Compliance: în legacy nu era apelat. Rămâne ca în cloud (cu `skipCommand`) sau se scoate?
-2. Arval: aplicația se ia prin REST din bkrckiproxy, ca la sed (rat are propriul tabel `application_request`, unde aplicația Arval nu ajunge). Dacă echipa vrea altă sursă, se schimbă doar `ArvalApplicationLoader`.
+2. Arval: rat nu are flow Arval (confirmat 17.12), deci nu are `ArvalApplicationLoader` ca sed.
 3. Swagger-ul din `resources` (`cloverleaf-swagger.json`, v1.0.0) descrie doar `PUT /sanction`, `PUT /compliance` și `GET /score`. Codul (ca în cloud) apelează și `PUT /compliance/company/{application_id}` și `GET /ping` — ambele **rămân**; swagger-ul pare mai vechi decât API-ul. Diferențe față de swagger, neschimbate (identice în legacy și cloud):
    - `gender` are enum `m` / `v`, codul trimite `M` / `V`;
    - `loan_status` are `OnHold`, aplicanții se compară cu `ApplicationStatus.ON_HOLD.getValue()`;
