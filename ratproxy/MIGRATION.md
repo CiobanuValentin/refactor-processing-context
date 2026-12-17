@@ -129,7 +129,7 @@ Sursele, în ordinea din legacy: SCAL person, SCAL person initial, SCAL entity, 
    - nimic nu e `required`, deci câmpurile null (gen, email, `end_date`) sunt valide pentru schemă;
    - câmpuri din swagger care nu sunt în modele (opționale, fără sursă în aplicație): `Loan.correlationId`, `purpose`; `Company.company_type`, `organisation_type`, `status`, `rating`, `website`; `Profession.profession_id`, `sbi_code`, `employer_name`, `employer_city`, `created_by`, `created_at`. Invers, `Applicant.nationality_secondary` e în model, dar nu în swagger.
 4. Cum ajunge rezultatul rat la sed (vezi `pending/rat-compliance-for-sed/`).
-5. Importurile presupuse: `Broker`, `Email`, `Employment`, `Address` (în teste), `ApplicationStatus` / `RiskAssessment` / `RiskLevel` (`commons.api.message`), `ScoringResult` (`message.output`) — cele din RatMappingService sunt luate din poză.
+5. Importuri: build-ul din 17.12 a confirmat toate importurile din `src/main` și din teste, în afară de `Broker`, care nu e în `commons.api.message.input`. În `ContextBuilder` broker-ul se creează acum din JSON, pe tipul din `Loan.getBroker()`, fără import.
 
 ## 6. pom.xml
 

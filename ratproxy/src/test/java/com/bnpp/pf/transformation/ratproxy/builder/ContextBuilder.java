@@ -4,7 +4,6 @@ import com.bnp.pf.transformation.commons.api.generalproxyobs.dto.ProxyContext;
 import com.bnp.pf.transformation.commons.api.message.input.Address;
 import com.bnp.pf.transformation.commons.api.message.input.ApplicantType;
 import com.bnp.pf.transformation.commons.api.message.input.Application;
-import com.bnp.pf.transformation.commons.api.message.input.Broker;
 import com.bnp.pf.transformation.commons.api.message.input.Customer;
 import com.bnp.pf.transformation.commons.api.message.input.Email;
 import com.bnp.pf.transformation.commons.api.message.input.Employment;
@@ -13,6 +12,7 @@ import com.bnp.pf.transformation.commons.api.message.input.Organisation;
 import com.bnp.pf.transformation.orchestrator.avro.OrchestrationMessage;
 import com.bnp.pf.transformation.orchestrator.avro.Signal;
 import com.bnpp.pf.pfeventstreamsplatform.Metadata;
+import com.google.gson.Gson;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -27,6 +27,7 @@ public final class ContextBuilder {
     public static final String BUSINESS_KEY = "123456";
     public static final String CUSTOMER_KEY = "C-1";
     public static final String COMPANY_KEY = "O-1";
+    private static final String BROKER_JSON = "{\"broker\":{\"businessKey\":\"BROKER-1\",\"legalRegistrationNumber\":\"COC-1\"}}";
 
     private ContextBuilder() {
     }
@@ -57,10 +58,7 @@ public final class ContextBuilder {
         loan.setCurrency("EUR");
         loan.setAmount(10000);
         loan.setDurationInMonths(24);
-        Broker broker = new Broker();
-        broker.setBusinessKey("BROKER-1");
-        broker.setLegalRegistrationNumber("COC-1");
-        loan.setBroker(broker);
+        loan.setBroker(new Gson().fromJson(BROKER_JSON, Loan.class).getBroker());
         loan.setCustomers(new ArrayList<>(List.of(customer)));
         if (java.util.Objects.nonNull(holderLegalStructure)) {
             loan.setCompanies(new ArrayList<>(List.of(company(COMPANY_KEY, holderLegalStructure))));
