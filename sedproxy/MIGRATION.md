@@ -53,15 +53,18 @@ Implementat (necompilat):
 - De șters din sed la copiere: `builder/ApplicationBuilderPG`, `config/proxy/*MapperConfig`, `PartialDataFetcherConfig`, `ProxyDtoBuilderConfig`, `CollectErrorConfig`, `GeneralNullOrEmptyCheckServiceConfig`, `kafka/KafkaPublisher`, `SedNullOrEmptyCheckService`. `RestClientConfig.createRestClient()` rămâne (îl folosește loader-ul).
 - yml sed: trebuie **`rat.root-url`** (nou); secțiunile `dnb`, `scal`, `rvdr`, `bkreva`, `bkrvis` și `bkrcki.endpoint` nu mai sunt citite.
 
-## Întrebări deschise (16.12, după decizii)
+## TODO înainte de deploy
 
-1. **Rat salvează aplicația doar la succes și doar prima dată.** `IntegrityCheckService` din rat cheamă `saveApplicationRequest` la final, după sanction / compliance / score; la KO nu salvează (sed primește 404 → KO, corect). Dar `saveApplicationRequest` din common **nu rescrie JSON-ul dacă există deja un rând** pentru business key: la a doua rulare a aceluiași business key, sed primește aplicația veche. De confirmat că un business key trece o singură dată prin rat, altfel trebuie rescris JSON-ul (schimbare în common sau salvare proprie în rat).
-2. **`Signal.businessKey`** pe mesajul de pe topicul sed: acum sed depinde de el pe **toate** flow-urile (legacy îl folosea la fel). De confirmat în log că vine completat.
-3. **Corecțiile față de cloud** din `SedProcessorService` și `RestExternalService` (toate risk assessment-urile în output; o singură eroare la `isError()`; 5xx = eroare; cerere neserializabilă nu pleacă goală): de confirmat că rămân.
-4. **Portul / URL-ul rat** pentru `rat.root-url` în profilele sed.
-5. **Test cap la cap cu Arval** pentru `data` (`sed_data`) și ordinea de deploy: cki și rat cu `/application` înaintea sed.
+- [ ] **`rat.root-url`** în toate profilele `application*.yml` din sed (URL-ul ratproxy; necunoscut încă, 17.12). Fără el sed nu pornește (`@Value` fără valoare implicită).
+- [ ] `proxy-obs-common.version` din `pom.xml` la versiunea cu common-ul nou.
+- [ ] Deploy cki și rat (cu `GET /application`) înaintea sed.
 
-Închise 16.12: `rat.compliance` (vine pe aplicația din rat), agregarea pe Arval (nu se face), diferențele de mapare (logica din cloud e cea din legacy, vezi `reference/legacy/sedproxy/SedMappingService-rest.md`), `addLoanBKRResultHouseholds` (identic în legacy, se păstrează), forma lui `data` (`desservicev1` confirmat), endpointurile cu listă (sed nu mai citește sursele).
+## Întrebări deschise (17.12)
+
+1. **Rat salvează aplicația o singură dată per business key** (`saveApplicationRequest` nu rescrie JSON-ul dacă rândul există). Valentin: cel mai probabil un business key trece o singură dată; **de confirmat**. Nu schimbă nimic în sed; dacă se dovedește că trece de mai multe ori, se schimbă doar salvarea din rat / common.
+2. Test cap la cap cu Arval pentru `data` (`sed_data`).
+
+Confirmate de Valentin 17.12: `Signal.businessKey` vine completat; corecțiile față de cloud din `SedProcessorService` / `RestExternalService` rămân; ordinea de deploy (cki și rat înaintea sed).
 
 ## Poze necesare
 

@@ -41,6 +41,7 @@ public class SavedApplicationLoader {
 
     private final RestClient restClient;
 
+    // TODO: rat.root-url nu exista inca in application*.yml din sed - de adaugat in toate profilele (URL-ul ratproxy).
     @Value("${rat.root-url}")
     private String ratRootUrl;
 
