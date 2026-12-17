@@ -39,23 +39,36 @@ Confirmat din cloud (14.12): `bkrcki.root-url` există în yml, iar `RestClientC
 5. `RestExternalService`: scheletul are aceeași formă (doi clienți, `sed-backend.path`), plus cele două corecții (5xx nu mai e parsat ca răspuns; cererea neserializabilă nu mai pleacă goală).
 6. Pe Arval pleacă `scope=sed_data` fără `data`.
 
-## Întrebări deschise
+## Decizii (Victor, 16.12)
 
-1. **`rat.compliance`**: legacy îl folosește în cererea către DES (`AMLScoreCote`, `AMLScoreLevel`, `AMLScoreResult`) și în output. În cloud nu mai ajunge la sed. Trebuie o sursă: GET în rat + mapper în sed (propunerea parcată în `pending/rat-compliance-for-sed/`) sau altă cale. De văzut în cloud ce face `SedMappingService` când lipsește.
-2. **Agregarea pe Arval**: rulează proxy-urile sursă pe flow-urile Arval cu același `businessKey` + `flowId`? Legacy agrega tocmai pe Arval.
-3. **`data` pentru Arval** (`scope=sed_data`): listă de `CheckSedExpertiseDto`; cloud nu o trimite. De văzut `CheckSedExpertiseDto` și `ProxyDtoBuilder.buildCheckSedExpertiseDto`.
-4. `areParametersProvided`: condiția e tăiată după `getOrganisation()` și în legacy, și în cloud.
-5. Ordinea de deploy: sed migrat citește liste de la toate sursele.
+1. **Sed nu mai agregă.** Rat agregă cele 6 proxy-uri (fără deep clone), salvează aplicația și o expune printr-un endpoint; sed ia aplicația de acolo și lucrează cu ea. Așa ajunge și `rat.compliance` la sed (e pe aplicația salvată de rat).
+2. **Flow Arval**: participă doar cki, arval și sed; sed ia aplicația din cki.
+3. **`_REST`** la `expertiseName` și `country` rămâne (în non-prod e necesar pentru un răspuns valid de la DES).
+
+Implementat (necompilat):
+
+- `service/SavedApplicationLoader` (înlocuiește `ArvalApplicationLoader` din sed): înainte de `ProxyContext.of`, ia aplicația după `Signal.businessKey` din rat (`rat.root-url` + `/application`) sau, pe Arval, din cki (`bkrcki.root-url` + `/application`) și o pune pe mesaj. Dacă nu o poate lua, scoate aplicația de pe mesaj: validatorul răspunde KO „application not found", ca `APP_NOT_FOUND` din legacy.
+- `SedProcessingService` fără `ApplicationAggregator`.
+- **rat**: `GET /application?businessKey=` în `RatController` (JSON-ul salvat; 404 / 400), cu teste.
+- De șters din sed la copiere: `builder/ApplicationBuilderPG`, `config/proxy/*MapperConfig`, `PartialDataFetcherConfig`, `ProxyDtoBuilderConfig`, `CollectErrorConfig`, `GeneralNullOrEmptyCheckServiceConfig`, `kafka/KafkaPublisher`, `SedNullOrEmptyCheckService`. `RestClientConfig.createRestClient()` rămâne (îl folosește loader-ul).
+- yml sed: trebuie **`rat.root-url`** (nou); secțiunile `dnb`, `scal`, `rvdr`, `bkreva`, `bkrvis` și `bkrcki.endpoint` nu mai sunt citite.
+
+## TODO înainte de deploy
+
+- [ ] **`rat.root-url`** în toate profilele `application*.yml` din sed (URL-ul ratproxy; necunoscut încă, 17.12). Fără el sed nu pornește (`@Value` fără valoare implicită).
+- [ ] `proxy-obs-common.version` din `pom.xml` la versiunea cu common-ul nou.
+- [ ] Deploy cki și rat (cu `GET /application`) înaintea sed.
+
+## Întrebări deschise (17.12)
+
+1. **Rat salvează aplicația o singură dată per business key** (`saveApplicationRequest` nu rescrie JSON-ul dacă rândul există). Valentin: cel mai probabil un business key trece o singură dată; **de confirmat**. Nu schimbă nimic în sed; dacă se dovedește că trece de mai multe ori, se schimbă doar salvarea din rat / common.
+2. Test cap la cap cu Arval pentru `data` (`sed_data`).
+
+Confirmate de Valentin 17.12: `Signal.businessKey` vine completat; corecțiile față de cloud din `SedProcessorService` / `RestExternalService` rămân; ordinea de deploy (cki și rat înaintea sed).
 
 ## Poze necesare
 
-**Cloud sedproxy, ce a rămas:**
-- `SedMappingService` de la linia 620 până la final (`addExtraIncomeData`, `addFinancialData`, `addLoanBKRResultHouseholds`, `getApplicationStatus`);
-- `areParametersProvided` cu linia întreagă;
-- DTO-urile (`ExpertiseData`, `ExpertiseInformation`, `MapItem`, `ExpertiseReturn`, `BnpOutputMessageDto`), entitățile, repository-urile;
-- cele 7 `config/proxy/*MapperConfig` (una e de ajuns, dacă sunt la fel) și `MappingConfig`;
-- testele existente (lista și clasele).
+Pentru cod nu mai e nevoie de nimic. Rămân doar:
 
-**Legacy `SedMappingService`:** liniile 304-334, 375-405 și de la 446 până la final (pentru comparația cu cloud).
-
-**Common / arvalnl:** `CheckSedExpertiseDto`, `ProxyDtoBuilder.buildCheckSedExpertiseDto` (pentru `data` către Arval).
+1. **Testele existente din sed** (lista din `src/test` și clasele), ca să scriu testele noi în același stil.
+2. Cloud `SedMappingService` e transcris pe bucăți; clasa nu se schimbă la migrare (doar apelanții), deci nu trebuie retrimisă.

@@ -22,7 +22,8 @@ import com.bnp.pf.transformation.commons.api.generalproxyobs.dto.ProxyContext;
 import com.bnp.pf.transformation.commons.api.generalproxyobs.service.ApplicationService;
 import com.bnp.pf.transformation.commons.api.generalproxyobs.service.ProxyContextValidator;
 import com.bnp.pf.transformation.commons.api.generalproxyobs.service.ProxyResultPublisher;
-import com.bnpp.pf.transformation.sedproxy.service.ArvalApplicationLoader;
+import com.bnpp.pf.transformation.sedproxy.service.SavedApplicationLoader;
+import com.bnpp.pf.transformation.sedproxy.service.ArvalSedDataService;
 import com.bnpp.pf.transformation.sedproxy.service.SedProcessingService;
 
 @Slf4j
@@ -30,9 +31,12 @@ import com.bnpp.pf.transformation.sedproxy.service.SedProcessingService;
 @RequiredArgsConstructor
 public class SedProxyListener {
 
-    private final ArvalApplicationLoader arvalApplicationLoader;
+    private static final String DATA_KEY = "data";
+
+    private final SavedApplicationLoader savedApplicationLoader;
     private final ProxyContextValidator proxyContextValidator;
     private final SedProcessingService sedProcessingService;
+    private final ArvalSedDataService arvalSedDataService;
     private final ApplicationService applicationService;
     private final ProxyResultPublisher proxyResultPublisher;
 
@@ -55,14 +59,19 @@ public class SedProxyListener {
             containerFactory = "#{kafkaListenerContainerFactory['${kafka.consumers[0].topic}']}")
     public void consume(@Payload OrchestrationMessage orchestrationMessage,
                         @Header(name = CORRELATION_HEADER, required = false) String correlation) {
-        // Flow Arval NL: aplicatia nu vine pe mesaj, se ia cea salvata in bkrckiproxy. Nu arunca exceptii.
-        arvalApplicationLoader.addSavedApplication(orchestrationMessage);
+        // Aplicatia e cea salvata de ratproxy (deja agregata) sau, pe flow Arval NL, de bkrckiproxy. Nu arunca exceptii.
+        savedApplicationLoader.addSavedApplication(orchestrationMessage);
 
         ProxyContext ctx = ProxyContext.of(orchestrationMessage, correlation, proxyName);
         log.info("Received orchestration message - correlation {}, flow id {}", correlation, ctx.getFlowId());
+        String arvalSedData = null;
         try {
             if (proxyContextValidator.validate(ctx)) {
                 sedProcessingService.process(ctx);
+                if (ctx.isArvalNlFlow() && !ctx.hasErrors()) {
+                    // In try: daca datele pentru Arval nu pot fi construite, flow-ul iese KO, nu OK fara date la Arval.
+                    arvalSedData = arvalSedDataService.getSedDataJson(ctx.getBusinessKey(), ctx.getFlowId());
+                }
                 applicationService.updateApplicationStatus(ctx.getBusinessKey(), ctx.hasErrors() ? KO : OK);
             }
         } catch (RuntimeException e) {
@@ -72,17 +81,17 @@ public class SedProxyListener {
         }
         // In afara try-ului: daca publicarea insasi esueaza, exceptia iese catre containerul Kafka.
         proxyResultPublisher.publish(ctx, statusTopic, errorTopic, version);
-        publishArvalStatus(ctx);
+        publishArvalStatus(ctx, arvalSedData);
     }
 
     /**
-     * Arval citeste doar scope si data (nu STATUS) si afla de esecuri prin Camunda, deci la KO nu se trimite nimic.
-     * TODO: Arval asteapta si proprietatea "data" = JSON cu lista de CheckSedExpertiseDto (ca la cki, bkr_cki_data);
-     * de adaugat dupa ce se vad CheckSedExpertiseDto si ProxyDtoBuilder.buildCheckSedExpertiseDto.
+     * Arval citeste doar scope si data (nu STATUS) si afla de esecuri prin Camunda, deci la KO nu se trimite nimic:
+     * un mesaj sed_data fara data ar da eroare de deserializare la Arval.
      */
-    private void publishArvalStatus(ProxyContext ctx) {
-        if (ctx.isArvalNlFlow() && !ctx.hasErrors()) {
-            proxyResultPublisher.publishArvalStatus(ctx, arvalStatusTopic, version, Map.of(SCOPE_KEY, SED_DATA_SCOPE));
+    private void publishArvalStatus(ProxyContext ctx, String arvalSedData) {
+        if (ctx.isArvalNlFlow() && !ctx.hasErrors() && arvalSedData != null) {
+            proxyResultPublisher.publishArvalStatus(ctx, arvalStatusTopic, version,
+                    Map.of(SCOPE_KEY, SED_DATA_SCOPE, DATA_KEY, arvalSedData));
         }
     }
 }
