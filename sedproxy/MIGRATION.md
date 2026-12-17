@@ -48,10 +48,11 @@ Confirmat din cloud (14.12): `bkrcki.root-url` există în yml, iar `RestClientC
 Implementat (necompilat):
 
 - `service/SavedApplicationLoader` (înlocuiește `ArvalApplicationLoader` din sed): înainte de `ProxyContext.of`, ia aplicația după `Signal.businessKey` din rat (`rat.root-url` + `/application`) sau, pe Arval, din cki (`bkrcki.root-url` + `/application`) și o pune pe mesaj. Dacă nu o poate lua, scoate aplicația de pe mesaj: validatorul răspunde KO „application not found", ca `APP_NOT_FOUND` din legacy.
-- `SedProcessingService` fără `ApplicationAggregator`.
+- `SedProcessingService`: pe flow obișnuit nu agregă. **Pe flow Arval (17.12)** aduce rezultatele CKI (`ApplicationAggregator.enrich(ctx, [CKI])`, adică `GET bkrcki /checkCki` + `BKRCKIMapper`), fiindcă aplicația salvată în cki e cea brută de pe `ARVAL_APPLICATION`, fără rezultatele verificării. Legacy făcea la fel pe Arval (`applicationBuilder.buildApplication`). Fără asta, câmpurile `Bkr*` din cererea DES plecau goale pe Arval.
 - **rat**: `GET /application?businessKey=` în `RatController` (JSON-ul salvat; 404 / 400), cu teste.
-- De șters din sed la copiere: `builder/ApplicationBuilderPG`, `config/proxy/*MapperConfig`, `PartialDataFetcherConfig`, `ProxyDtoBuilderConfig`, `CollectErrorConfig`, `GeneralNullOrEmptyCheckServiceConfig`, `kafka/KafkaPublisher`, `SedNullOrEmptyCheckService`. `RestClientConfig.createRestClient()` rămâne (îl folosește loader-ul).
-- yml sed: trebuie **`rat.root-url`** (nou); secțiunile `dnb`, `scal`, `rvdr`, `bkreva`, `bkrvis` și `bkrcki.endpoint` nu mai sunt citite.
+- `config/PartialDataFetcherConfig` **înlocuit** (ca în rat: `ProxySourceProperties`, `ProxyResultsFetcher`, `ApplicationAggregator`). **Rămân** `config/proxy/*MapperConfig` și `ProxyDtoBuilderConfig` (le cere `ProxyResultMapperConfig` din common).
+- De șters din sed la copiere: `builder/ApplicationBuilderPG`, `CollectErrorConfig`, `GeneralNullOrEmptyCheckServiceConfig`, `kafka/KafkaPublisher`, `SedNullOrEmptyCheckService`. `RestClientConfig.createRestClient()` rămâne (îl folosește loader-ul).
+- yml sed: trebuie **`rat.root-url`** (nou); `bkrcki.endpoint` (`/checkCki`) e citit pe Arval; secțiunile `dnb`, `scal`, `rvdr`, `bkreva`, `bkrvis` **rămân în yml** (le poate cere `ProxySourceProperties` la pornire), chiar dacă sed nu le mai apelează.
 
 ## TODO înainte de deploy
 
