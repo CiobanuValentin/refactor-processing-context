@@ -1,5 +1,6 @@
 package com.bnpp.pf.transformation.ratproxy.builder;
 
+import com.bnp.pf.transformation.commons.api.generalproxyobs.builder.gson.GsonInstance;
 import com.bnp.pf.transformation.commons.api.generalproxyobs.dto.ProxyContext;
 import com.bnp.pf.transformation.commons.api.message.input.Address;
 import com.bnp.pf.transformation.commons.api.message.input.ApplicantType;
@@ -12,8 +13,8 @@ import com.bnp.pf.transformation.commons.api.message.input.Organisation;
 import com.bnp.pf.transformation.orchestrator.avro.OrchestrationMessage;
 import com.bnp.pf.transformation.orchestrator.avro.Signal;
 import com.bnpp.pf.pfeventstreamsplatform.Metadata;
-import com.google.gson.Gson;
 
+import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -27,7 +28,7 @@ public final class ContextBuilder {
     public static final String BUSINESS_KEY = "123456";
     public static final String CUSTOMER_KEY = "C-1";
     public static final String COMPANY_KEY = "O-1";
-    private static final String BROKER_JSON = "{\"broker\":{\"businessKey\":\"BROKER-1\",\"legalRegistrationNumber\":\"COC-1\"}}";
+    private static final String BROKER_JSON = "{\"businessKey\":\"BROKER-1\",\"legalRegistrationNumber\":\"COC-1\"}";
 
     private ContextBuilder() {
     }
@@ -58,7 +59,7 @@ public final class ContextBuilder {
         loan.setCurrency("EUR");
         loan.setAmount(10000);
         loan.setDurationInMonths(24);
-        loan.setBroker(new Gson().fromJson(BROKER_JSON, Loan.class).getBroker());
+        loan.setBroker(GsonInstance.createGson().fromJson(BROKER_JSON, brokerType()));
         loan.setCustomers(new ArrayList<>(List.of(customer)));
         if (java.util.Objects.nonNull(holderLegalStructure)) {
             loan.setCompanies(new ArrayList<>(List.of(company(COMPANY_KEY, holderLegalStructure))));
@@ -68,6 +69,14 @@ public final class ContextBuilder {
         application.setBusinessKey(BUSINESS_KEY);
         application.setLoan(loan);
         return application;
+    }
+
+    private static Type brokerType() {
+        try {
+            return Loan.class.getMethod("getBroker").getGenericReturnType();
+        } catch (NoSuchMethodException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     public static Customer customer(String businessKey) {
