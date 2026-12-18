@@ -47,3 +47,21 @@ Scripturi SQL văzute ca taburi: `20260513-003-sed-change_businessKey_data_type.
 - DTO-urile, entitățile, repository-urile, `config/proxy/*MapperConfig`, `MappingConfig`, testele.
 
 Transcrise în al doilea set (14.12): `config.md` (RestClientConfig, Oauth2Config, PartialDataFetcherConfig, ObjectMapperConfig, yml), `SedProcessorService.java` (complet), `SedMappingService-part2.java` (+ `Utils`).
+
+## Starea proiectului real după integrarea refactorului (poze 18.12)
+
+Changes (17 fișiere): șterse `ApplicationBuilderPG`, `CollectErrorConfig`, `GeneralNullOrEmptyCheckServiceConfig`, `KafkaConfig`, `KafkaPublisher`, `SedNullOrEmptyCheckService`; noi `ArvalSedDataService`, `ProxyObsBeansConfig`, `SavedApplicationLoader`, `SedProcessingService`; modificate `CheckExpertiseRepository`, `PartialDataFetcherConfig`, `pom.xml`, `RestExternalService`, `SedProcessorService`, `SedProxyListener`, `SedProxyListenerTest`. Niciun `application*.yml` în listă.
+
+`src/main` are și pachetul `test/`: `ExpertiseReturnDtoBuilder`, `OrchestrationMessageBuilder`, `Runner` (nevăzute).
+
+`src/test/java/com/bnpp/pf/transformation/sedproxy`:
+
+```
+aop/         KafkaListenerInterceptor
+builder/     ApplicationBuilderPGTest, BnpOutputMessageDtoBuilder, BnpOutputMessageEntityBuilder, CheckExpertiseEntityBuilder,
+             ExpertiseDataDtoBuilder, ExpertiseDtoBuilder, ExpertiseInformationDtoBuilder, GeneralProxyObsDtoBuilder, MapItemDtoListBuilder
+controller/  SedProxyListenerTest
+kafka/       service/ProducerServiceTest, KafkaPublisherTest
+service/     SedMappingServiceTest, SedNullOrEmptyCheckServiceTest, SedProcessorServiceTest
+util/        Util, UtilsTest
+```

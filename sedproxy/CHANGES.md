@@ -79,7 +79,7 @@ Logica de business nu s-a scurtat. S-a scurtat „instalația" din jurul ei:
 | `service/SedNullOrEmptyCheckService` | `service/SedProcessingService` |
 | `kafka/KafkaPublisher` | `KafkaPublisher` + `ProxyResultPublisher` din common |
 | `config/KafkaConfig` | nimic (fără retry, ca în legacy) |
-| `config/CollectErrorConfig`, `GeneralNullOrEmptyCheckServiceConfig`, `ApplicationServiceConfig` | `ProxyContext` / `ProxyContextValidator` din common (`ApplicationServiceConfig`: de păstrat doar dacă `ApplicationService` nu e deja bean prin common) |
+| `config/CollectErrorConfig`, `GeneralNullOrEmptyCheckServiceConfig` | `ProxyContext` / `ProxyContextValidator` din common. `ApplicationServiceConfig` **rămâne** (`ProxyObsBeansConfig` nu definește `ApplicationService`) |
 
 ## Înlocuite
 
