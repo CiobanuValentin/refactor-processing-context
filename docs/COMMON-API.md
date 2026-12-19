@@ -13,7 +13,7 @@ Clasele vechi se șterg direct, fără `@Deprecated`. Ordinea de livrare: întâ
 | `PartialDataFetcher`, `PartialDataFetcherPG` | `ProxyResultsFetcher` |
 | testele claselor de mai sus | testele din `src/test` |
 
-Mapperele sunt regenerate (vezi „Mapperele și dto-urile" mai jos). Rămân neatinse: `ProxyDtoBuilder`, `GeneralProxyObsDto`, toate `Check*Dto`, `ErrorHandler`, `Error`, `ProxyObsConstant`, `GsonInstance`, `LocalDateTimeUtils`, `OrchestrationMetaDataHandler`.
+Mapperele sunt regenerate (vezi „Mapperele și dto-urile" mai jos). `ProxyDtoBuilder` are o singură metodă schimbată (`buildCheckEvaPersonDto`, `APPLY-COMMON.md`, pasul 2). Rămân neatinse: `GeneralProxyObsDto`, toate `Check*Dto`, `ErrorHandler`, `Error`, `ProxyObsConstant`, `GsonInstance`, `LocalDateTimeUtils`, `OrchestrationMetaDataHandler`.
 
 ## Echivalențe, metodă cu metodă
 
@@ -64,7 +64,7 @@ Diferențe:
 
 ## Mapperele și dto-urile
 
-`ProxyDtoBuilder`, `GeneralProxyObsDto` și dto-urile `Check*` rămân cum sunt. Contractul endpointurilor rămâne `GeneralProxyObsDto`, doar că se întoarce o listă.
+`GeneralProxyObsDto` și dto-urile `Check*` rămân cum sunt. Din `ProxyDtoBuilder` se schimbă doar câmpul din care `buildCheckEvaPersonDto` citește răspunsul (`APPLY-COMMON.md`, pasul 2). Contractul endpointurilor rămâne `GeneralProxyObsDto`, doar că se întoarce o listă.
 
 Cele 7 mappere din `applicationbuilder.utils` sunt regenerate întregi, din pozele din 26.11 (codul din cloud, branch `arval-refactor-last`), și comparate cu legacy (`common-api-1.23`, `reference/legacy/common-api/`). Fișierele: `common-api/src/main/java/com/bnp/pf/transformation/commons/api/applicationbuilder/utils/`. Pașii de aplicare: `APPLY-COMMON.md`, pasul 1.
 

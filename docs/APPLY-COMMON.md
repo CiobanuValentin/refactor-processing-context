@@ -29,7 +29,31 @@ Păstrat din cloud (fără echivalent în legacy): null-check-urile (SCAL `perso
 
 Neschimbate, deși arată a bug (identice în legacy): în `createRiskAssessments` din EVA și VIS, rezultatul co-holder e pus pe `riskAssmntHolder`; `SCALMapper.addOrCreate` folosește `List.of(...)` (listă imuabilă); restul listei din `docs/LOGIC.md`, secțiunea CKI.
 
-## 2. De șters din common-api
+## 2. `ProxyDtoBuilder.buildCheckEvaPersonDto`: răspunsul se citește din câmpul EVA
+
+Clasa: `com.bnp.pf.transformation.commons.api.generalproxyobs.builder.ProxyDtoBuilder`. Restul clasei rămâne neschimbat.
+
+**Bug-ul** (găsit pe rat, 18.12, flow `pf-nl-09e0598f-e9e0-4eb3-8381-9013cc679688`): bkrevaproxy salvează răspunsul EVA person în `responseCheckEvaJson` (`BuildDTOsUtility.createCheckEvaDto`, coloana `RESPONSE_CHECK_EVA_JSON`) și îl întoarce în același câmp prin `/getEvaPerson`. `buildCheckEvaPersonDto` îl citea din `getResponsePersonJson()`, câmpul SCAL person, care la EVA e mereu `null`. În log apărea `checkEvaPersonDto response is: null` pentru fiecare rând. Dto-ul primea un `EvaResponse` gol, iar `BKREVAMapper` punea pe fiecare client `RESULT = null`, cu `hasError = false`. Un hit EVA (`result == "1"`) nu ajungea niciodată în aplicație. Bug-ul exista deja în cloud. În legacy nu exista, pentru că fetcher-ul citea direct din repository-ul EVA.
+
+**Modificarea** (după codul real, poza din 18.12): în `buildCheckEvaPersonDto`, toate cele 4 apariții ale lui `getResponsePersonJson()` devin `getResponseCheckEvaJson()`: în `log.debug` și în cele trei verificări din `if`. Linia din `else` (`gson.fromJson(generalProxyObsDto.getResponseCheckEvaJson(), EvaResponse.class)`) e deja corectă. Bug-ul era că `if`-ul verifica alt câmp, deci execuția nu ajungea niciodată pe `else`.
+
+```java
+log.debug("checkEvaPersonDto response is: {}", generalProxyObsDto.getResponseCheckEvaJson());
+if (Objects.isNull(generalProxyObsDto.getResponseCheckEvaJson()) || generalProxyObsDto.getResponseCheckEvaJson().equals("{}")
+        || generalProxyObsDto.getResponseCheckEvaJson().equals(CURLY_BRACES)) {
+    checkEvaPersonDto.setResponse(new EvaResponse());
+} else {
+    checkEvaPersonDto.setResponse(gson.fromJson(generalProxyObsDto.getResponseCheckEvaJson(), EvaResponse.class));
+}
+```
+
+Înlocuirea se face doar în metoda `buildCheckEvaPersonDto`, nu în tot fișierul: `buildCheckScalPersonDto` rămâne pe `getResponsePersonJson()`.
+
+**Verificare**: pe un flow cu EVA person, logul `checkEvaPersonDto response is:` arată JSON-ul `EvaResponse`, nu `null`. Pe aplicație, riscul `bkr.eva` al clientului are `result` `true` / `false`, nu `null`.
+
+**Ce nu se schimbă**: SCAL person citește în continuare din `getResponsePersonJson()`. EVA company citea deja corect din `getResponseCheckEvaCompanyJson()`.
+
+## 3. De șters din common-api
 
 - `ProcessingContext`, `ProcessingContextBase`, `ArvalProcessingContext`
 - `CollectError`, `KafkaErrorCollector`

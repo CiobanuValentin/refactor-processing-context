@@ -87,7 +87,7 @@ Diferențe față de legacy:
 
 ### Mapperele existente
 
-`ProxyDtoBuilder` nu se modifică. Mapperele din `applicationbuilder.utils` primesc din nou **lista** cu toate rândurile sursei, ca în legacy; logica de mapare pe un rând rămâne cea din cloud (`APPLY-COMMON.md`, pasul 1).
+`ProxyDtoBuilder` se modifică într-un singur loc: `buildCheckEvaPersonDto` citește răspunsul din `getResponseCheckEvaJson()`, nu din `getResponsePersonJson()` (`APPLY-COMMON.md`, pasul 2). Mapperele din `applicationbuilder.utils` primesc din nou **lista** cu toate rândurile sursei, ca în legacy; logica de mapare pe un rând rămâne cea din cloud (`APPLY-COMMON.md`, pasul 1).
 
 `ProxyResultMapperConfig` (în `common-api/src`) face ce făcea `ApplicationBuilderPG` pentru fiecare sursă: `ProxyDtoBuilder` construiește dto-ul tipizat din `GeneralProxyObsDto`, apoi se apelează mapperul. Sursa poate întoarce mai multe rânduri; mapperul le primește pe toate, într-o listă, o singură dată.
 

@@ -34,7 +34,6 @@ Actualizat 26 nov 2026, după regenerarea mapperelor. Comparat cu ce e în repo,
 
 ## De confirmat cu echipa
 
-0. `ProxyDtoBuilder.buildCheckEvaPersonDto` citește răspunsul din `getResponsePersonJson()`, același câmp ca SCAL person (confirmat în cod). E intenționat?
 1. Arval NL: proxy-urile sursă rulează pe aceste flow-uri sau rezultatele vin în JSON-ul aplicației?
 2. Arval trebuie să primească și status KO?
 3. Ramura `isCollateralIsPrivateUse` din rat e intenționată?

@@ -87,7 +87,7 @@ De verificat înainte de release:
 
 1. Common compilează și trec testele în proiectul real.
 2. Mapperele regenerate sunt copiate (`APPLY-COMMON.md`, pasul 1), importurile și `TODO`-urile verificate; celelalte apeluri ale metodelor `map...Data` (de ex. cele 7 ale lui `mapCKIData`) sunt reparate sau dispar cu clasele șterse.
-3. Clasele vechi sunt șterse (`APPLY-COMMON.md`, pasul 2) și nimic din common nu mai depinde de ele.
+3. Clasele vechi sunt șterse (`APPLY-COMMON.md`, pasul 3) și nimic din common nu mai depinde de ele.
 4. Vis pornește local cu noul common: listener, `IntegrityCheckService`, `VisSoapClient`, `ProxyObsBeansConfig`, `KafkaConfig.errorHandler` simplificat.
 5. Cine consumă azi `/getVisEntities` și dacă rat/sed de pe mediul respectiv pot fi lăsate nemigrate între timp (vezi nota de compatibilitate de mai sus).
 
